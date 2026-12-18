@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Heart, Play, Plus, Star } from "lucide-react";
+import { useFavorites } from "@/hooks/useFavorites";
+import { Heart, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 
@@ -33,7 +34,8 @@ export const AnimeCard = ({ anime }: AnimeCardProps) => {
   } = anime;
 
   const [isHovered, setIsHovered] = useState(false);
-  const [isFavorited, setIsFavorited] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const isFavorited = isFavorite(String(id));
 
   return (
     <div 
@@ -85,13 +87,10 @@ export const AnimeCard = ({ anime }: AnimeCardProps) => {
           <Button
             variant="glass"
             size="icon"
-            onClick={() => setIsFavorited(!isFavorited)}
+            onClick={() => toggleFavorite({ id: String(id), title, image, rating, genre, year, episodes })}
             className="backdrop-blur-md"
           >
             <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-          </Button>
-          <Button variant="glass" size="icon" className="backdrop-blur-md">
-            <Plus className="w-4 h-4" />
           </Button>
         </div>
       </div>

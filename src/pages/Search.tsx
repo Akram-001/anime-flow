@@ -1,6 +1,6 @@
 import { Layout } from "@/components/Layout";
 import { useEffect, useState } from "react";
-import { Search as SearchIcon, Filter } from "lucide-react";
+import { Search as SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnimeCard } from "@/components/AnimeCard";
@@ -16,8 +16,8 @@ type Anime = {
   mal_id: number;
   title: string;
   images: { jpg: { image_url: string } };
-  score: number;
-  year?: number;
+  score: number | null;
+  year?: number | null;
   genres: { name: string }[];
 };
 
@@ -26,76 +26,83 @@ export const Search = () => {
   const [results, setResults] = useState<Anime[]>([]);
   const [genre, setGenre] = useState("all");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // تحميل آخر بحث من localStorage
   useEffect(() => {
     const saved = localStorage.getItem("searchResults");
-    if (saved) {
-      setResults(JSON.parse(saved));
+    if (!saved) return;
+    try {
+      const parsed: Anime[] = JSON.parse(saved);
+      if (Array.isArray(parsed)) setResults(parsed);
+    } catch {
+      localStorage.removeItem("searchResults");
     }
   }, []);
 
-  // البحث من API
-  const handleSearch = async (query: string) => {
-    setSearchQuery(query);
-
-    if (!query.trim()) {
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) {
       setResults([]);
+      setError("");
       localStorage.removeItem("searchResults");
       return;
     }
 
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=20`
-      );
-      const data = await res.json();
-      let animes: Anime[] = data.data;
-
-      // فلترة بالـ genre لو تم اختياره
-      if (genre !== "all") {
-        animes = animes.filter((a) =>
-          a.genres.some((g) => g.name.toLowerCase() === genre.toLowerCase())
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await fetch(
+          `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=20`,
+          { signal: controller.signal }
         );
+        if (!response.ok) throw new Error(`Search service returned ${response.status}`);
+        const payload = await response.json();
+        const animes: Anime[] = Array.isArray(payload.data) ? payload.data : [];
+        const filtered = genre === "all"
+          ? animes
+          : animes.filter((anime) =>
+              anime.genres?.some((item) => item.name.toLowerCase() === genre.toLowerCase())
+            );
+        setResults(filtered);
+        localStorage.setItem("searchResults", JSON.stringify(filtered));
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError("تعذر تحميل نتائج البحث. حاول مرة أخرى بعد قليل.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
+    }, 450);
 
-      setResults(animes);
-      localStorage.setItem("searchResults", JSON.stringify(animes));
-    } catch (error) {
-      console.error("Search failed", error);
-    }
-    setLoading(false);
-  };
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [searchQuery, genre]);
 
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8 pb-24 md:pb-8">
         <div className="max-w-4xl mx-auto">
-          {/* Search Header */}
           <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold gradient-text mb-4">
-              Search Anime
-            </h1>
-            <p className="text-muted-foreground">
-              Discover your next favorite anime
-            </p>
+            <h1 className="text-3xl md:text-4xl font-bold gradient-text mb-4">Search Anime</h1>
+            <p className="text-muted-foreground">Discover your next favorite anime</p>
           </div>
 
-          {/* Search Bar + Filters */}
-          <div className="flex gap-4 mb-8">
+          <div className="flex flex-col sm:flex-row gap-4 mb-8">
             <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
-                type="text"
+                type="search"
                 placeholder="Search for anime..."
                 value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 h-12 glass border-primary/20"
               />
             </div>
             <Select value={genre} onValueChange={setGenre}>
-              <SelectTrigger className="h-12 w-40">
+              <SelectTrigger className="h-12 w-full sm:w-40">
                 <SelectValue placeholder="Filter" />
               </SelectTrigger>
               <SelectContent>
@@ -107,51 +114,40 @@ export const Search = () => {
                 <SelectItem value="Fantasy">Fantasy</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              onClick={() => handleSearch(searchQuery)}
-              className="h-12 w-24"
-              disabled={loading}
-            >
-              {loading ? "Loading..." : "Search"}
-            </Button>
           </div>
 
-          {/* Search Results */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">
-                {searchQuery
-                  ? `Results for "${searchQuery}"`
-                  : "Popular Anime"}
+                {searchQuery ? `Results for "${searchQuery}"` : "Search Anime"}
               </h2>
-              <span className="text-muted-foreground">
-                {results.length} results
-              </span>
+              <span className="text-muted-foreground">{results.length} results</span>
             </div>
+
+            {loading && <p className="text-center text-muted-foreground">Loading...</p>}
+            {error && <p role="alert" className="text-center text-destructive">{error}</p>}
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {results.map((anime) => (
                 <AnimeCard
                   key={anime.mal_id}
                   anime={{
-                    id: anime.mal_id,
+                    id: String(anime.mal_id),
                     title: anime.title,
-                    image: anime.images.jpg.image_url,
-                    rating: anime.score,
-                    year: anime.year,
-                    genre: anime.genres[0]?.name || "Unknown",
+                    image: anime.images?.jpg?.image_url || "",
+                    rating: anime.score ?? 0,
+                    year: anime.year ?? 0,
+                    genre: anime.genres?.[0]?.name || "Unknown",
                   }}
                 />
               ))}
             </div>
 
-            {results.length === 0 && !loading && (
+            {!loading && !error && searchQuery.trim() && results.length === 0 && (
               <div className="text-center py-12">
                 <SearchIcon className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No results found</h3>
-                <p className="text-muted-foreground">
-                  Try adjusting your search terms
-                </p>
+                <p className="text-muted-foreground">Try adjusting your search terms</p>
               </div>
             )}
           </div>

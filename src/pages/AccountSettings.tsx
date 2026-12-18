@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
 import { updateProfile, updateEmail, updatePassword } from "firebase/auth";
-import { auth } from "@/firebase";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const AccountSettings = () => {
   const { user } = useAuth();
@@ -13,6 +14,7 @@ const AccountSettings = () => {
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   if (!user) {
     return (
@@ -27,25 +29,34 @@ const AccountSettings = () => {
   }
 
   const handleSave = async () => {
+    setSaving(true);
+    setMessage("");
     try {
-      // تحديث الاسم
-      if (name && name !== user.displayName) {
-        await updateProfile(user, { displayName: name });
+      if (name.trim() && name.trim() !== user.displayName) {
+        await updateProfile(user, { displayName: name.trim() });
+        await updateDoc(doc(db, "users", user.uid), { name: name.trim() });
       }
 
-      // تحديث الإيميل
-      if (email && email !== user.email) {
-        await updateEmail(user, email);
+      if (email.trim() && email.trim() !== user.email) {
+        await updateEmail(user, email.trim());
+        await updateDoc(doc(db, "users", user.uid), { email: email.trim() });
       }
 
-      // تحديث الباسورد
       if (password) {
+        if (password.length < 6) {
+          setMessage("❌ كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.");
+          return;
+        }
         await updatePassword(user, password);
+        setPassword("");
       }
 
-      setMessage("✅ تم حفظ التغييرات بنجاح");
-    } catch (error: any) {
-      setMessage("❌ خطأ: " + error.message);
+      setMessage("✅ تم حفظ التغييرات بنجاح.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "حدث خطأ غير معروف";
+      setMessage("❌ " + message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -54,38 +65,31 @@ const AccountSettings = () => {
       <div className="container mx-auto px-4 py-8">
         <Card className="glass border p-6 max-w-lg mx-auto">
           <h1 className="text-2xl font-bold mb-4">إعدادات الحساب</h1>
-          
           <div className="space-y-4">
             <div>
               <label className="block text-sm mb-1">اسم المستخدم</label>
-              <Input 
-                value={name} 
-                onChange={(e) => setName(e.target.value)} 
-              />
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div>
               <label className="block text-sm mb-1">البريد الإلكتروني</label>
-              <Input 
-                type="email" 
-                value={email} 
-                onChange={(e) => setEmail(e.target.value)} 
-              />
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm mb-1">كلمة المرور</label>
-              <Input 
-                type="password" 
-                placeholder="اكتب كلمة مرور جديدة" 
+              <label className="block text-sm mb-1">كلمة مرور جديدة</label>
+              <Input
+                type="password"
+                placeholder="اتركه فارغًا إذا لا تريد تغييرها"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <Button className="w-full" onClick={handleSave}>
-              حفظ التغييرات
+            <Button className="w-full" onClick={handleSave} disabled={saving}>
+              {saving ? "جارٍ الحفظ..." : "حفظ التغييرات"}
             </Button>
-            {message && (
-              <p className="text-center text-sm mt-2">{message}</p>
-            )}
+            {message && <p role="status" className="text-center text-sm mt-2">{message}</p>}
+            <p className="text-xs text-muted-foreground">
+              قد يطلب Firebase تسجيل الدخول مجددًا عند تغيير البريد أو كلمة المرور لأسباب أمنية.
+            </p>
           </div>
         </Card>
       </div>

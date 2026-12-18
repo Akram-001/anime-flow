@@ -6,10 +6,10 @@ import {
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSettings } from "@/hooks/useSettings";
+import { useSettingsContext } from "@/context/SettingsContext";
 
 export const Settings = () => {
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting } = useSettingsContext();
 
   return (
     <Layout>

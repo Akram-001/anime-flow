@@ -15,7 +15,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { Shield } from "lucide-react"; 
+import { Shield, RefreshCw, Film, Users as UsersIcon, UserCheck, UserX } from "lucide-react"; 
 import {
   collection,
   addDoc,
@@ -89,6 +89,7 @@ export default function Dashboard(): JSX.Element {
   const [users, setUsers] = useState<UserRecord[]>([]);
 
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // --- Anime form
   const [title, setTitle] = useState("");
@@ -173,6 +174,13 @@ export default function Dashboard(): JSX.Element {
     fetchUsers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const refreshDashboard = async () => {
+    setRefreshing(true);
+    await Promise.all([fetchAnimes(), fetchUsers()]);
+    setRefreshing(false);
+    toast.success("Dashboard data refreshed");
+  };
 
   /* -------------------- anime operations -------------------- */
   const handleAddAnime = async () => {
@@ -458,6 +466,19 @@ const saveModalUser = async () => {
     Manage users, control ranks, and oversee everything from here.
   </p>
 </div>
+
+        <div className="mt-5 flex justify-center">
+          <Button variant="outline" onClick={refreshDashboard} disabled={refreshing}>
+            <RefreshCw className={"w-4 h-4 mr-2 " + (refreshing ? "animate-spin" : "")} />
+            {refreshing ? "Refreshing..." : "Refresh dashboard"}
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="p-4"><div className="flex items-center gap-3"><Film className="w-5 h-5 text-primary" /><div><p className="text-xs text-muted-foreground">Anime</p><p className="text-2xl font-bold tabular-nums">{animes.length}</p></div></div></Card>
+          <Card className="p-4"><div className="flex items-center gap-3"><UsersIcon className="w-5 h-5 text-primary" /><div><p className="text-xs text-muted-foreground">Users</p><p className="text-2xl font-bold tabular-nums">{users.length}</p></div></div></Card>
+          <Card className="p-4"><div className="flex items-center gap-3"><UserCheck className="w-5 h-5 text-green-500" /><div><p className="text-xs text-muted-foreground">Active users</p><p className="text-2xl font-bold tabular-nums">{users.filter((item) => !item.banned).length}</p></div></div></Card>
+          <Card className="p-4"><div className="flex items-center gap-3"><UserX className="w-5 h-5 text-destructive" /><div><p className="text-xs text-muted-foreground">Banned users</p><p className="text-2xl font-bold tabular-nums">{users.filter((item) => item.banned).length}</p></div></div></Card>
+        </div>
 
         {/* Statistics */}
         <Card className="p-6">

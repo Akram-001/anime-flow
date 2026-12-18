@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 type SettingsType = {
   darkMode: boolean;
@@ -13,6 +13,7 @@ type SettingsContextType = {
   updateSetting: <K extends keyof SettingsType>(key: K, value: SettingsType[K]) => void;
 };
 
+const STORAGE_KEY = "anime-flow:settings";
 const defaultSettings: SettingsType = {
   darkMode: false,
   autoPlay: true,
@@ -21,10 +22,24 @@ const defaultSettings: SettingsType = {
   language: "en",
 };
 
+const loadSettings = (): SettingsType => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
+  } catch {
+    return defaultSettings;
+  }
+};
+
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider = ({ children }: { children: React.ReactNode }) => {
-  const [settings, setSettings] = useState<SettingsType>(defaultSettings);
+  const [settings, setSettings] = useState<SettingsType>(loadSettings);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", settings.darkMode);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  }, [settings]);
 
   const updateSetting = <K extends keyof SettingsType>(key: K, value: SettingsType[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -32,15 +47,13 @@ export const SettingsProvider = ({ children }: { children: React.ReactNode }) =>
 
   return (
     <SettingsContext.Provider value={{ settings, updateSetting }}>
-      <div className={settings.darkMode ? "dark" : ""}>
-        {children}
-      </div>
+      {children}
     </SettingsContext.Provider>
   );
 };
 
 export const useSettingsContext = () => {
   const ctx = useContext(SettingsContext);
-  if (!ctx) throw new Error("useSettings must be used inside SettingsProvider");
+  if (!ctx) throw new Error("useSettingsContext must be used inside SettingsProvider");
   return ctx;
 };
