@@ -27,10 +27,21 @@ export default function MovieDetails() {
     const load=async()=>{
       if(!id){setError("Movie not found.");setLoading(false);return;}
       try{
-        const snap=await getDoc(doc(db,"movies",id));
+        const snap=await getDoc(doc(db,"movies",id)).catch(()=>null);
         if(!active)return;
-        if(snap.exists())setMovie(snap.data() as Movie);
-        else setError("This title is not in the movie catalogue yet.");
+        if(snap?.exists()) setMovie(snap.data() as Movie);
+        else {
+          const response = await fetch(`/api/tmdb?type=movie&id=${encodeURIComponent(id)}`);
+          if (!response.ok) throw new Error("TMDB movie details unavailable");
+          const data = await response.json();
+          setMovie({
+            title: data.title || data.name, description: data.overview || "",
+            image: data.poster || "", poster: data.poster || "", banner: data.backdrop || "",
+            rating: Number(data.rating || 0), year: Number(data.year || 0),
+            genres: Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
+            duration: data.runtime ? data.runtime + " min" : ""
+          });
+        }
       }catch(e){console.error("Movie details load failed",e);if(active)setError("Could not load this movie. Check your connection and Firestore access.");}
       finally{if(active)setLoading(false);}
     };
