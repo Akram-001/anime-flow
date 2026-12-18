@@ -53,7 +53,7 @@ export const Home = () => {
   const [movies, setMovies] = useState<CatalogItem[]>([]);
   const [series, setSeries] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"all" | "anime" | "movies">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "anime" | "movies" | "series">("all");
 
   useEffect(() => {
     let alive = true;
@@ -144,7 +144,7 @@ export const Home = () => {
 
   const all = useMemo(() => [...movies, ...series, ...anime], [movies, series, anime]);
   const featured = all.find(item => item.banner) || all[0];
-  const visible = activeTab === "anime" ? anime : activeTab === "movies" ? movies : all;
+  const visible = activeTab === "anime" ? anime : activeTab === "movies" ? movies : activeTab === "series" ? series : all;
 
   return (
     <Layout>
@@ -174,7 +174,7 @@ export const Home = () => {
           </div>
 
           <div className="ninety-filter-tabs" role="tablist" aria-label="Catalog type">
-            {(["all", "movies", "anime"] as const).map(tab => <button key={tab} role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab === "all" ? "Everything" : tab === "movies" ? "Movies" : "Anime"}<span>{tab === "all" ? all.length : tab === "movies" ? movies.length : anime.length}</span></button>)}
+            {(["all", "movies", "series", "anime"] as const).map(tab => <button key={tab} role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab === "all" ? "Everything" : tab === "movies" ? "Movies" : tab === "series" ? "Series" : "Anime"}<span>{tab === "all" ? all.length : tab === "movies" ? movies.length : tab === "series" ? series.length : anime.length}</span></button>)}
           </div>
 
           {loading ? <div className="ninety-loading-grid">{Array.from({length:8}).map((_,i)=><div className="ninety-skeleton" key={i}/>)}</div> : (
@@ -182,7 +182,7 @@ export const Home = () => {
               {activeTab === "all" && <Shelf title="Popular movies" subtitle="Big-screen stories worth your time" icon={<Film size={19}/>} items={movies}/>}
               {activeTab === "all" && <Shelf title="Popular series" subtitle="Binge-worthy stories and returning favourites" icon={<Tv size={19}/>} items={series}/>}
               {activeTab === "all" && <Shelf title="Anime universe" subtitle="Explore worlds beyond imagination" icon={<Tv size={19}/>} items={anime}/>}
-              {activeTab !== "all" && <Shelf title={activeTab === "movies" ? "All movies" : "All anime"} subtitle={`${visible.length} titles to discover`} icon={activeTab === "movies" ? <Film size={19}/> : <Tv size={19}/>} items={visible}/>}
+              {activeTab !== "all" && <Shelf title={activeTab === "movies" ? "All movies" : activeTab === "series" ? "All series" : "All anime"} subtitle={`${visible.length} titles to discover`} icon={activeTab === "movies" ? <Film size={19}/> : <Tv size={19}/>} items={visible}/>}
               {activeTab === "all" && <Shelf title="Trending right now" subtitle="What viewers are exploring" icon={<Flame size={19}/>} items={all.filter(x => x.isTrending).length ? all.filter(x => x.isTrending) : all.slice(0,8)}/>}
               {!all.length && <div className="ninety-empty"><Clock3 size={30}/><h3>Your catalogue is getting ready</h3><p>Add movies to the Firestore <code>movies</code> collection and anime to <code>animes</code> to populate 97movie.</p><Button asChild className="ninety-primary-button"><Link to="/search">Discover anime</Link></Button></div>}
             </>
