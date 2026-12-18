@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { addDoc, collection, deleteDoc, doc, getDocs, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { Layout } from "@/components/Layout";
@@ -27,7 +27,7 @@ export default function MoviesManager(){
  const [videoUrl,setVideoUrl]=useState("");
 
  const load=async()=>{try{const snap=await getDocs(collection(db,"movies"));setMovies(snap.docs.map(d=>({id:d.id,...d.data()} as Movie)));}catch(e){console.error(e);toast.error("Could not load movies. Check Firestore permissions.");}};
- useEffect(()=>{let active=true;const check=async()=>{if(!user){setAllowed(false);setChecking(false);return;}try{const snap=await getDocs(collection(db,"users"));const mine=snap.docs.find(d=>d.id===user.uid);const role=mine?.data()?.role||((user.email||"").toLowerCase()==="akramgourri2007@gmail.com"?"owner":"user");if(active)setAllowed(["owner","founder","admin"].includes(role));}catch(e){if(active)setAllowed((user.email||"").toLowerCase()==="akramgourri2007@gmail.com");}finally{if(active)setChecking(false);}};void check();void load();return()=>{active=false;};},[user]);
+ useEffect(()=>{let active=true;const check=async()=>{if(!user){setAllowed(false);setChecking(false);return;}try{const mine=await getDoc(doc(db,"users",user.uid));const role=(mine.exists()?mine.data()?.role:null)||((user.email||"").toLowerCase()==="akramgourri2007@gmail.com"?"owner":"user");if(active)setAllowed(["owner","founder","admin"].includes(role));}catch(e){if(active)setAllowed((user.email||"").toLowerCase()==="akramgourri2007@gmail.com");}finally{if(active)setChecking(false);}};void check();void load();return()=>{active=false;};},[user]);
  const save=async(e:React.FormEvent)=>{e.preventDefault();if(!title.trim()||!image.trim()){toast.error("Movie title and poster URL are required.");return;}setLoading(true);try{await addDoc(collection(db,"movies"),{title:title.trim(),image:image.trim(),poster:image.trim(),banner:banner.trim()||image.trim(),description:description.trim(),genre:genre.trim(),year:year?Number(year):null,rating:rating?Number(rating):null,duration:duration.trim(),videoUrl:videoUrl.trim(),type:"movie",createdAt:serverTimestamp(),deleted:false});toast.success("Movie added to 97movie.");setTitle("");setImage("");setBanner("");setDescription("");setGenre("");setYear("");setRating("");setDuration("");setVideoUrl("");await load();}catch(e){console.error(e);toast.error("Could not save the movie. Check Firestore write rules.");}finally{setLoading(false);}};
  const remove=async(id:string)=>{if(!window.confirm("Delete this movie from the catalogue?"))return;try{await deleteDoc(doc(db,"movies",id));setMovies(v=>v.filter(m=>m.id!==id));toast.success("Movie removed.");}catch(e){console.error(e);toast.error("Could not delete movie.");}};
  if(checking)return <Layout><div className="ninety-empty">Checking administrator access…</div></Layout>;
