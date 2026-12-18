@@ -64,6 +64,19 @@ export const Search = () => {
           id:String(a.id),title:a.title||a.name||"Untitled",image:a.poster||"",type:"movie" as const,
           year:Number(a.year||0),rating:Number(a.rating||0),genre:a.media_type==="tv"?"TV":"Movie"
         })).filter((x:Result)=>x.image);
+        let movieFallbackResults: Result[] = [];
+        if (!movieResults.length) {
+          try {
+            const cinemaResponse = await fetch("https://v3-cinemeta.strem.io/catalog/movie/top/search="+encodeURIComponent(q)+".json", {signal: controller.signal});
+            if (cinemaResponse.ok) {
+              const cinemaPayload = await cinemaResponse.json();
+              movieFallbackResults = (cinemaPayload.metas || []).map((item:any)=>({
+                id:"cm-"+item.id,title:item.name||"Untitled movie",image:item.poster||"",type:"movie" as const,
+                year:Number(String(item.releaseInfo||"").slice(0,4))||0,rating:Number(item.imdbRating||0),genre:item.genres?.[0]||"Movie"
+              })).filter((x:Result)=>x.image);
+            }
+          } catch (fallbackError) { if (!(fallbackError instanceof Error && fallbackError.name==="AbortError")) console.warn("Cinemeta movie search fallback unavailable",fallbackError); }
+        }
         let seriesResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="tv").map((a:any)=>({id:String(a.id),title:a.title||a.name||"Untitled series",image:a.poster||"",type:"tv" as const,year:Number(a.year||0),rating:Number(a.rating||0),genre:"TV Series"})).filter((x:Result)=>x.image);
         if (!seriesResults.length) {
           try {
@@ -72,7 +85,7 @@ export const Search = () => {
             seriesResults = (tvmazePayload || []).map((entry:any)=>({id:"tvz-"+entry.show.id,title:entry.show.name||"Untitled series",image:entry.show.image?.original||entry.show.image?.medium||"",type:"tv" as const,year:Number(String(entry.show.premiered||"").slice(0,4))||0,rating:Number(entry.show.rating?.average||0),genre:entry.show.genres?.[0]||"TV Series"})).filter((x:Result)=>x.image);
           } catch (tvmazeError) { if (!(tvmazeError instanceof Error && tvmazeError.name==="AbortError")) console.warn("TVMaze search fallback unavailable",tvmazeError); }
         }
-        setRemote([...movieResults,...seriesResults,...animeResults]);
+        setRemote([...movieResults,...movieFallbackResults,...seriesResults,...animeResults]);
       }catch(e){if(e instanceof Error&&e.name==="AbortError")return;setError("Anime search is temporarily unavailable. Local movie and anime matches are still shown.");}
       finally{if(!controller.signal.aborted)setSearching(false);}
     },450);
