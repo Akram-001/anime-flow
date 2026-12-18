@@ -99,7 +99,7 @@ const AnimeSection = ({ title, icon, anime, className = "", loading }: SectionPr
                   className="flex-none w-80 animate-fade-in"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <AnimeCard anime={{ ...item, image: item.image || "/fallback.jpg" }} />
+                  <AnimeCard anime={{ ...item, image: item.image || "/fallback.jpg", rating: item.rating ?? 0, genre: item.genre ?? "Unknown", year: item.year ?? 0 }} />
                 </div>
               ))}
           </div>
