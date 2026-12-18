@@ -59,9 +59,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setTimeout(() => toast.success(`👋 Welcome back, ${currentUser.email || "User"}!`), 100);
 
       } catch (error) {
-        console.error("Auth error:", error);
+        console.error("Auth profile check failed; preserving Firebase session:", error);
+        // Authentication has already succeeded. A temporary Firestore rules/config issue
+        // must not silently turn a valid Firebase session into a logged-out UI state.
+        setUser(currentUser);
         setLoading(false);
-        setTimeout(() => toast.error("Error checking account."), 100);
+        setTimeout(() => toast.error("Signed in, but account details could not be loaded. Check Firestore rules."), 100);
       }
     });
 
