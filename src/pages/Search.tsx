@@ -6,14 +6,14 @@ import { Layout } from "@/components/Layout";
 import { Input } from "@/components/ui/input";
 import { Search as SearchIcon, Film, Tv, Star, Play, SlidersHorizontal, Loader2 } from "lucide-react";
 
-type Result = { id:string; title:string; image:string; type:"movie"|"anime"; year?:number; rating?:number; genre?:string };
+type Result = { id:string; title:string; image:string; type:"movie"|"tv"|"anime"; year?:number; rating?:number; genre?:string };
 const poster=(d:any)=>d.image||d.poster||d.posterUrl||d.cover||d.images?.jpg?.large_image_url||d.images?.jpg?.image_url||"";
 const name=(d:any)=>d.title||d.name||d.title_english||"Untitled";
 
 export const Search = () => {
   const [params]=useSearchParams();
   const [term,setTerm]=useState("");
-  const [kind,setKind]=useState<"all"|"movies"|"anime">(params.get("type")==="movies"?"movies":params.get("type")==="anime"?"anime":"all");
+  const [kind,setKind]=useState<"all"|"movies"|"series"|"anime">(params.get("type")==="movies"?"movies":params.get("type")==="anime"?"anime":"all");
   const [catalog,setCatalog]=useState<Result[]>([]);
   const [remote,setRemote]=useState<Result[]>([]);
   const [loading,setLoading]=useState(true);
@@ -24,13 +24,15 @@ export const Search = () => {
     let active=true;
     const load=async()=>{
       try{
-        const [movieSnap,animeSnap]=await Promise.all([
+        const [movieSnap,animeSnap,tvSnap]=await Promise.all([
           getDocs(query(collection(db,"movies"),limit(100))).catch(()=>null),
-          getDocs(query(collection(db,"animes"),limit(100))).catch(()=>null)
+          getDocs(query(collection(db,"animes"),limit(100))).catch(()=>null),
+          getDocs(query(collection(db,"series"),limit(100))).catch(()=>null)
         ]);
         const movies=movieSnap?movieSnap.docs.map(d=>({id:d.id,title:name(d.data()),image:poster(d.data()),type:"movie" as const,year:Number(d.data().year||d.data().releaseYear||0),rating:Number(d.data().rating||0),genre:d.data().genre||"Movie"})).filter(x=>x.image):[];
         const anime=animeSnap?animeSnap.docs.map(d=>({id:d.id,title:name(d.data()),image:poster(d.data()),type:"anime" as const,year:Number(d.data().year||0),rating:Number(d.data().rating||d.data().score||0),genre:d.data().genre||d.data().category||"Anime"})).filter(x=>x.image):[];
-        if(active)setCatalog([...movies,...anime]);
+        const series=tvSnap?tvSnap.docs.map(d=>({id:d.id,title:name(d.data()),image:poster(d.data()),type:"tv" as const,year:Number(d.data().year||d.data().firstAirYear||0),rating:Number(d.data().rating||0),genre:d.data().genre||"TV Series"})).filter(x=>x.image):[];
+        if(active)setCatalog([...movies,...series,...anime]);
       }catch(e){console.error("Search catalogue error",e);if(active)setError("Some catalogue entries could not be loaded.");}
       finally{if(active)setLoading(false);}
     };
@@ -58,11 +60,12 @@ export const Search = () => {
           image:a.coverImage?.extraLarge||a.coverImage?.large||"",type:"anime" as const,
           year:Number(a.seasonYear||0),rating:Number(a.averageScore||0)/10,genre:a.genres?.[0]||"Anime"
         })).filter((x:Result)=>x.image);
-        const movieResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="movie"||a.media_type==="tv").map((a:any)=>({
+        const movieResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="movie").map((a:any)=>({
           id:String(a.id),title:a.title||a.name||"Untitled",image:a.poster||"",type:"movie" as const,
           year:Number(a.year||0),rating:Number(a.rating||0),genre:a.media_type==="tv"?"TV":"Movie"
         })).filter((x:Result)=>x.image);
-        setRemote([...movieResults,...animeResults]);
+        const seriesResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="tv").map((a:any)=>({id:String(a.id),title:a.title||a.name||"Untitled series",image:a.poster||"",type:"tv" as const,year:Number(a.year||0),rating:Number(a.rating||0),genre:"TV Series"})).filter((x:Result)=>x.image);
+        setRemote([...movieResults,...seriesResults,...animeResults]);
       }catch(e){if(e instanceof Error&&e.name==="AbortError")return;setError("Anime search is temporarily unavailable. Local movie and anime matches are still shown.");}
       finally{if(!controller.signal.aborted)setSearching(false);}
     },450);
@@ -71,7 +74,7 @@ export const Search = () => {
 
   const results=useMemo(()=>{
     const q=term.trim().toLowerCase();
-    const local=catalog.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":x.type==="anime"))&&(!q||x.title.toLowerCase().includes(q)||x.genre?.toLowerCase().includes(q)));
+    const local=catalog.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":kind==="series"?x.type==="tv":x.type==="anime"))&&(!q||x.title.toLowerCase().includes(q)||x.genre?.toLowerCase().includes(q)));
     const extras=remote.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":x.type==="anime"))&&!local.some(y=>y.type===x.type&&y.id===x.id));
     return [...local,...extras];
   },[catalog,remote,term,kind]);
@@ -83,9 +86,9 @@ export const Search = () => {
       </div>
       <div className="ninety-search-results">
         <div className="ninety-search-toolbar"><div className="ninety-search-tabs">
-          {(["all","movies","anime"] as const).map(v=><button key={v} className={kind===v?"active":""} onClick={()=>setKind(v)}>{v==="all"?"All titles":v==="movies"?"Movies":"Anime"}</button>)}
+          {(["all","movies","series","anime"] as const).map(v=><button key={v} className={kind===v?"active":""} onClick={()=>setKind(v)}>{v==="all"?"All titles":v==="movies"?"Movies":v==="series"?"Series":"Anime"}</button>)}
         </div><span><SlidersHorizontal size={14}/>{results.length} titles</span></div>
-        {loading?<div className="ninety-empty">Loading the 97movie library…</div>:results.length?<div className="ninety-search-grid">{results.map(item=><Link key={item.type+item.id} to={item.type==="movie"?"/movie/"+item.id:"/anime/"+item.id} className="ninety-search-card"><div className="ninety-search-poster"><img src={item.image} alt={item.title} loading="lazy"/><span>{item.type==="movie"?"FILM":"ANIME"}</span><i><Play size={18} fill="currentColor"/></i></div><div className="ninety-search-card-info"><strong>{item.title}</strong><small>{item.year||"New"} · {item.genre||item.type}</small><label><Star size={12} fill="currentColor"/>{item.rating?item.rating.toFixed(1):"New"}</label></div></Link>)}</div>:<div className="ninety-empty"><SearchIcon size={30}/><h3>No titles found</h3><p>{term?"Try a different title or genre.":"Your movie and anime collection will appear here."}</p></div>}
+        {loading?<div className="ninety-empty">Loading the 97movie library…</div>:results.length?<div className="ninety-search-grid">{results.map(item=><Link key={item.type+item.id} to={item.type==="movie"?"/movie/"+item.id:item.type==="tv"?"/tv/"+item.id:"/anime/"+item.id} className="ninety-search-card"><div className="ninety-search-poster"><img src={item.image} alt={item.title} loading="lazy"/><span>{item.type==="movie"?"FILM":item.type==="tv"?"SERIES":"ANIME"}</span><i><Play size={18} fill="currentColor"/></i></div><div className="ninety-search-card-info"><strong>{item.title}</strong><small>{item.year||"New"} · {item.genre||item.type}</small><label><Star size={12} fill="currentColor"/>{item.rating?item.rating.toFixed(1):"New"}</label></div></Link>)}</div>:<div className="ninety-empty"><SearchIcon size={30}/><h3>No titles found</h3><p>{term?"Try a different title or genre.":"Your movie and anime collection will appear here."}</p></div>}
         {error&&<p className="ninety-search-error">{error}</p>}
       </div>
     </div>
