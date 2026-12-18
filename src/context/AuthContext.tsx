@@ -28,24 +28,31 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function syncUserProfile(user: User, name?: string) {
-  const ref = doc(db, "users", user.uid);
-  const snapshot = await getDoc(ref);
-  if (snapshot.exists()) {
-    if (snapshot.data()?.banned === true) {
-      await signOut(auth);
-      throw new Error("This account has been disabled. Contact the site administrator.");
+  try {
+    const ref = doc(db, "users", user.uid);
+    const snapshot = await getDoc(ref);
+    if (snapshot.exists()) {
+      if (snapshot.data()?.banned === true) {
+        await signOut(auth);
+        throw new Error("This account has been disabled. Contact the site administrator.");
+      }
+      return;
     }
-    return;
-  }
 
-  await setDoc(ref, {
-    uid: user.uid,
-    name: name || user.displayName || "",
-    email: user.email || "",
-    role: "user",
-    banned: false,
-    createdAt: serverTimestamp(),
-  });
+    await setDoc(ref, {
+      uid: user.uid,
+      name: name || user.displayName || "",
+      email: user.email || "",
+      role: "user",
+      banned: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error: any) {
+    if (error?.message?.includes("account has been disabled")) throw error;
+    // Firebase Authentication is the source of truth for sign-in. A Firestore
+    // profile/rules issue must not strand a user after valid credentials.
+    console.error("Account profile sync failed:", error);
+  }
 }
 
 export function useAuth() {
