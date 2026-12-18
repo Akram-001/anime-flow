@@ -55,27 +55,33 @@ export const AnimeDetails = () => {
         if (docSnap.exists()) {
           setAnime({ id: docSnap.id, ...docSnap.data() } as Anime);
         } else {
-          // Search results come from Jikan, not the Firestore catalogue.
-          const response = await fetch(`https://api.jikan.moe/v4/anime/${encodeURIComponent(id)}/full`);
-          if (!response.ok) throw new Error(`Anime API returned ${response.status}`);
+          const response = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              query: `query ($id: Int) { Media(id: $id, type: ANIME) { id title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }`,
+              variables: { id: Number(id) }
+            })
+          });
+          if (!response.ok) throw new Error(`AniList returned ${response.status}`);
           const payload = await response.json();
-          const item = payload.data;
+          const item = payload.data?.Media;
           if (!item) throw new Error("Anime was not found");
           setAnime({
-            id: String(item.mal_id),
-            title: item.title || item.title_english || "Untitled anime",
-            description: item.synopsis || "No synopsis available.",
-            image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-            banner: item.images?.jpg?.large_image_url || "",
-            rating: item.score ?? undefined,
-            year: item.year ?? undefined,
+            id: String(item.id),
+            title: item.title?.english || item.title?.romaji || "Untitled anime",
+            description: (item.description || "No synopsis available.").replace(/<[^>]*>/g, ""),
+            image: item.coverImage?.extraLarge || item.coverImage?.large || "",
+            banner: item.bannerImage || item.coverImage?.extraLarge || "",
+            rating: item.averageScore ? Number(item.averageScore) / 10 : undefined,
+            year: item.seasonYear || item.startDate?.year || undefined,
             status: item.status || undefined,
             episodes: item.episodes ?? undefined,
-            duration: item.duration || undefined,
-            studio: item.studios?.[0]?.name || undefined,
-            genres: Array.isArray(item.genres) ? item.genres.map((g: { name: string }) => g.name) : [],
-            season: item.season || undefined,
-            aired: item.aired?.string || undefined,
+            duration: item.durationPerEpisode ? item.durationPerEpisode + " min" : undefined,
+            studio: item.studios?.nodes?.[0]?.name || undefined,
+            genres: Array.isArray(item.genres) ? item.genres : [],
+            season: item.seasonYear ? String(item.seasonYear) : undefined,
+            aired: item.startDate?.year ? String(item.startDate.year) : undefined,
           });
         }
 
