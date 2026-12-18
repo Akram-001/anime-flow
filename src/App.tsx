@@ -1,27 +1,25 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import { Home } from "./pages/Home";   
-import { Search } from "./pages/Search";
-import { Favorites } from "./pages/Favorites";
-import { Profile } from "./pages/Profile";
-import { Settings } from "./pages/Settings"; 
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import { AnimeDetails } from "./pages/AnimeDetails";
-import { Watch } from "./pages/Watch";
-import NotFound from "./pages/NotFound";
+const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })));
+const Search = lazy(() => import("./pages/Search").then((m) => ({ default: m.Search })));
+const Favorites = lazy(() => import("./pages/Favorites").then((m) => ({ default: m.Favorites })));
+const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
+const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const AnimeDetails = lazy(() => import("./pages/AnimeDetails").then((m) => ({ default: m.AnimeDetails })));
+const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch })));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const VIP = lazy(() => import("./pages/VIP"));
+const AccountSettings = lazy(() => import("./pages/AccountSettings"));
+const Payment = lazy(() => import("./pages/Payment"));
 
-// ✅ الصفحات الجديدة
-import Dashboard from "./pages/Dashboard";
-import VIP from "./pages/VIP";
-import AccountSettings from "./pages/AccountSettings"; 
-import Payment from "./pages/Payment";   // 👈 هذا الناقص
-
-// ✅ Providers
 import { AuthProvider } from "./context/AuthContext";
 import { SettingsProvider } from "./context/SettingsContext";
 
@@ -35,30 +33,24 @@ const App = () => (
       <AuthProvider>
         <SettingsProvider>
           <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Home />} /> 
-              <Route path="/search" element={<Search />} />
-              <Route path="/favorites" element={<Favorites />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/anime/:id" element={<AnimeDetails />} />
-
-              {/* ✅ المشاهدة */}
-              <Route path="/anime/:animeId/watch/:episodeId" element={<Watch />} />
-              
-              {/* ✅ الدفع */}
-              <Route path="/payment" element={<Payment />} />
-
-              {/* ✅ الصفحات الجديدة */}
-              <Route path="/account-settings" element={<AccountSettings />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/vip" element={<VIP />} />
-
-              {/* catch all */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <Suspense fallback={<div className="min-h-screen grid place-items-center bg-background text-muted-foreground">Loading Anime Flow...</div>}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/search" element={<Search />} />
+                <Route path="/favorites" element={<Favorites />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="/anime/:id" element={<AnimeDetails />} />
+                <Route path="/anime/:animeId/watch/:episodeId" element={<Watch />} />
+                <Route path="/payment" element={<Payment />} />
+                <Route path="/account-settings" element={<AccountSettings />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/vip" element={<VIP />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </SettingsProvider>
       </AuthProvider>
