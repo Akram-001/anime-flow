@@ -13,7 +13,7 @@ const name=(d:any)=>d.title||d.name||d.title_english||"Untitled";
 export const Search = () => {
   const [params]=useSearchParams();
   const [term,setTerm]=useState("");
-  const [kind,setKind]=useState<"all"|"movies"|"series"|"anime">(params.get("type")==="movies"?"movies":params.get("type")==="anime"?"anime":"all");
+  const [kind,setKind]=useState<"all"|"movies"|"series"|"anime">(params.get("type")==="movies"?"movies":params.get("type")==="series"?"series":params.get("type")==="anime"?"anime":"all");
   const [catalog,setCatalog]=useState<Result[]>([]);
   const [remote,setRemote]=useState<Result[]>([]);
   const [loading,setLoading]=useState(true);
@@ -64,7 +64,14 @@ export const Search = () => {
           id:String(a.id),title:a.title||a.name||"Untitled",image:a.poster||"",type:"movie" as const,
           year:Number(a.year||0),rating:Number(a.rating||0),genre:a.media_type==="tv"?"TV":"Movie"
         })).filter((x:Result)=>x.image);
-        const seriesResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="tv").map((a:any)=>({id:String(a.id),title:a.title||a.name||"Untitled series",image:a.poster||"",type:"tv" as const,year:Number(a.year||0),rating:Number(a.rating||0),genre:"TV Series"})).filter((x:Result)=>x.image);
+        let seriesResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="tv").map((a:any)=>({id:String(a.id),title:a.title||a.name||"Untitled series",image:a.poster||"",type:"tv" as const,year:Number(a.year||0),rating:Number(a.rating||0),genre:"TV Series"})).filter((x:Result)=>x.image);
+        if (!seriesResults.length) {
+          try {
+            const tvmazeResponse = await fetch("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q), {signal: controller.signal});
+            const tvmazePayload = await tvmazeResponse.json();
+            seriesResults = (tvmazePayload || []).map((entry:any)=>({id:"tvz-"+entry.show.id,title:entry.show.name||"Untitled series",image:entry.show.image?.original||entry.show.image?.medium||"",type:"tv" as const,year:Number(String(entry.show.premiered||"").slice(0,4))||0,rating:Number(entry.show.rating?.average||0),genre:entry.show.genres?.[0]||"TV Series"})).filter((x:Result)=>x.image);
+          } catch (tvmazeError) { if (!(tvmazeError instanceof Error && tvmazeError.name==="AbortError")) console.warn("TVMaze search fallback unavailable",tvmazeError); }
+        }
         setRemote([...movieResults,...seriesResults,...animeResults]);
       }catch(e){if(e instanceof Error&&e.name==="AbortError")return;setError("Anime search is temporarily unavailable. Local movie and anime matches are still shown.");}
       finally{if(!controller.signal.aborted)setSearching(false);}
@@ -75,7 +82,7 @@ export const Search = () => {
   const results=useMemo(()=>{
     const q=term.trim().toLowerCase();
     const local=catalog.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":kind==="series"?x.type==="tv":x.type==="anime"))&&(!q||x.title.toLowerCase().includes(q)||x.genre?.toLowerCase().includes(q)));
-    const extras=remote.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":x.type==="anime"))&&!local.some(y=>y.type===x.type&&y.id===x.id));
+    const extras=remote.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":kind==="series"?x.type==="tv":x.type==="anime"))&&!local.some(y=>y.type===x.type&&y.id===x.id));
     return [...local,...extras];
   },[catalog,remote,term,kind]);
 
