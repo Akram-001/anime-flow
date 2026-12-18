@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
-import { Heart, Play, Plus, Star } from "lucide-react";
+import { Heart, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 
@@ -91,9 +91,6 @@ export const AnimeCard = ({ anime }: AnimeCardProps) => {
             className="backdrop-blur-md"
           >
             <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-          </Button>
-          <Button variant="glass" size="icon" className="backdrop-blur-md">
-            <Plus className="w-4 h-4" />
           </Button>
         </div>
       </div>
