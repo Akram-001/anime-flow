@@ -9,13 +9,13 @@ import { Search, Play, ChevronRight, Star, Film, Tv, Sparkles, Clock3, Flame, Ar
 type CatalogItem = {
   id: string; title: string; image: string; banner?: string; description?: string;
   rating?: number; year?: number; genre?: string; genres?: string[];
-  episodes?: number; type: "anime" | "movie"; isNew?: boolean; isTrending?: boolean;
+  episodes?: number; type: "anime" | "movie" | "tv"; isNew?: boolean; isTrending?: boolean;
 };
 
 const imageOf = (item: any) => item.image || item.poster || item.posterUrl || item.cover || item.thumbnail || item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "";
 const titleOf = (item: any) => item.title || item.name || item.title_english || "Untitled";
 const ratingOf = (item: any) => Number(item.rating ?? item.score ?? 0);
-const routeOf = (item: CatalogItem) => item.type === "movie" ? `/movie/${item.id}` : `/anime/${item.id}`;
+const routeOf = (item: CatalogItem) => item.type === "movie" ? `/movie/${item.id}` : item.type === "tv" ? `/tv/${item.id}` : `/anime/${item.id}`;
 
 function Poster({ item, featured = false }: { item: CatalogItem; featured?: boolean }) {
   return (
@@ -23,7 +23,7 @@ function Poster({ item, featured = false }: { item: CatalogItem; featured?: bool
       <div className="ninety-poster-image">
         <img src={item.image} alt={item.title} loading="lazy" />
         <div className="ninety-poster-shade" />
-        <span className="ninety-poster-type">{item.type === "movie" ? "FILM" : "ANIME"}</span>
+        <span className="ninety-poster-type">{item.type === "movie" ? "FILM" : item.type === "tv" ? "SERIES" : "ANIME"}</span>
         <span className="ninety-poster-play"><Play size={19} fill="currentColor" /></span>
         <div className="ninety-poster-meta">
           <div className="ninety-poster-rating"><Star size={13} fill="currentColor" /> {item.rating ? item.rating.toFixed(1) : "NEW"}</div>
@@ -51,6 +51,7 @@ function Shelf({ title, subtitle, icon, items, href }: { title: string; subtitle
 export const Home = () => {
   const [anime, setAnime] = useState<CatalogItem[]>([]);
   const [movies, setMovies] = useState<CatalogItem[]>([]);
+  const [series, setSeries] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"all" | "anime" | "movies">("all");
 
@@ -74,6 +75,19 @@ export const Home = () => {
         ]);
         let animeList = animeSnap.docs.map(d => mapDoc(d.id, d.data(), "anime")).filter(Boolean) as CatalogItem[];
         let movieList = movieSnap ? movieSnap.docs.map(d => mapDoc(d.id, d.data(), "movie")).filter(Boolean) as CatalogItem[] : [];
+        let seriesList: CatalogItem[] = [];
+        try {
+          const tvResponse = await fetch("/api/tmdb?type=tv");
+          if (tvResponse.ok) {
+            const tvPayload = await tvResponse.json();
+            seriesList = (tvPayload.results || []).map((item: any) => ({
+              id: String(item.id), title: item.title || item.name || "Untitled series",
+              image: item.poster || "", banner: item.backdrop || item.poster || "",
+              description: item.overview || "", rating: Number(item.rating || 0),
+              year: Number(item.year || 0), genre: "TV Series", type: "tv" as const
+            })).filter((item: CatalogItem) => item.image);
+          }
+        } catch (error) { console.warn("TMDB series catalogue unavailable", error); }
         try {
           const response = await fetch("/api/tmdb?type=trending");
           if (response.ok) {
@@ -106,7 +120,7 @@ export const Home = () => {
               })).filter((a: CatalogItem) => a.image);
             }          } catch (e) { console.warn("Anime catalogue fallback unavailable", e); }
         }
-        if (alive) { setAnime(animeList); setMovies(movieList); }
+        if (alive) { setAnime(animeList); setMovies(movieList); setSeries(seriesList); }
       } catch (error) {
         console.error("97movie catalogue error:", error);
         try {
@@ -128,7 +142,7 @@ export const Home = () => {
     return () => { alive = false; };
   }, []);
 
-  const all = useMemo(() => [...movies, ...anime], [movies, anime]);
+  const all = useMemo(() => [...movies, ...series, ...anime], [movies, series, anime]);
   const featured = all.find(item => item.banner) || all[0];
   const visible = activeTab === "anime" ? anime : activeTab === "movies" ? movies : all;
 
@@ -147,7 +161,7 @@ export const Home = () => {
               <Button asChild className="ninety-primary-button"><Link to={featured ? routeOf(featured) : "/search"}><Play size={17} fill="currentColor"/> Explore featured</Link></Button>
               <Button asChild variant="outline" className="ninety-glass-button"><Link to="/search"><Search size={17}/> Discover titles</Link></Button>
             </div>
-            <div className="ninety-hero-stats"><span><Film size={15}/> Movies</span><i/><span><Tv size={15}/> Anime</span><i/><span><Sparkles size={15}/> Curated for you</span></div>
+            <div className="ninety-hero-stats"><span><Film size={15}/> Movies</span><i/><span><Tv size={15}/> Anime & series</span><i/><span><Sparkles size={15}/> Curated for you</span></div>
           </div>
           {featured && <div className="ninety-featured-card"><span>FEATURED PICK</span><strong>{featured.title}</strong><small>{featured.type === "movie" ? "Movie" : "Anime"} {featured.year ? `· ${featured.year}` : ""}</small></div>}
           <div className="ninety-hero-bottom-fade"/>
@@ -166,6 +180,7 @@ export const Home = () => {
           {loading ? <div className="ninety-loading-grid">{Array.from({length:8}).map((_,i)=><div className="ninety-skeleton" key={i}/>)}</div> : (
             <>
               {activeTab === "all" && <Shelf title="Popular movies" subtitle="Big-screen stories worth your time" icon={<Film size={19}/>} items={movies}/>}
+              {activeTab === "all" && <Shelf title="Popular series" subtitle="Binge-worthy stories and returning favourites" icon={<Tv size={19}/>} items={series}/>}
               {activeTab === "all" && <Shelf title="Anime universe" subtitle="Explore worlds beyond imagination" icon={<Tv size={19}/>} items={anime}/>}
               {activeTab !== "all" && <Shelf title={activeTab === "movies" ? "All movies" : "All anime"} subtitle={`${visible.length} titles to discover`} icon={activeTab === "movies" ? <Film size={19}/> : <Tv size={19}/>} items={visible}/>}
               {activeTab === "all" && <Shelf title="Trending right now" subtitle="What viewers are exploring" icon={<Flame size={19}/>} items={all.filter(x => x.isTrending).length ? all.filter(x => x.isTrending) : all.slice(0,8)}/>}
