@@ -11,7 +11,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Play } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Login() {
@@ -104,16 +104,16 @@ export default function Login() {
       navigate("/profile");
 
     } catch (err: any) {
-      toast.error(err.message || "Google login failed");
+      console.error("Google sign-in failed:", err);\n      const code = err?.code || "";\n      toast.error(code === "auth/unauthorized-domain" ? "This website domain is not authorized in Firebase Authentication." : code === "auth/operation-not-allowed" ? "Google sign-in is disabled in Firebase Authentication." : code === "auth/popup-blocked" ? "The browser blocked the Google sign-in window. Allow pop-ups and try again." : err?.message || "Google sign-in failed. Check the OAuth redirect URL in Google Cloud Console.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-6">
-      <Card className="glass border border-primary/20 shadow-xl p-6 rounded-2xl w-full max-w-md animate-fade-in">
-        <h1 className="text-2xl font-bold mb-6 text-center gradient-text">Sign In</h1>
+    <div className="auth-screen min-h-screen flex items-center justify-center p-5 sm:p-8">
+      <Card className="auth-card p-7 sm:p-8 rounded-3xl w-full max-w-md animate-fade-in">
+        <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>\n        <p className="text-center text-xs tracking-[.28em] uppercase text-primary font-semibold mb-2">AnimeFlow Account</p>\n        <h1 className="text-3xl font-black mb-2 text-center">Welcome back</h1>\n        <p className="text-sm text-muted-foreground text-center mb-7">Sign in to continue your anime journey.</p>
 
         <form onSubmit={handleLogin} className="space-y-5">
           <div className="relative">
@@ -164,9 +164,9 @@ export default function Login() {
           Sign In with Google
         </Button>
 
-        <p className="text-center text-sm mt-4 text-gray-400">
+        <p className="text-center text-sm mt-6 text-muted-foreground">
           Don’t have an account?{" "}
-          <Link to="/signup" className="text-purple-400 hover:underline">Sign Up</Link>
+          <Link to="/signup" className="text-primary font-semibold hover:underline">Sign Up</Link>
         </p>
       </Card>
     </div>
