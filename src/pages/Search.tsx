@@ -44,11 +44,25 @@ export const Search = () => {
     const timer=window.setTimeout(async()=>{
       setSearching(true);setError("");
       try{
-        const response=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(q)+"&limit=18",{signal:controller.signal});
-        if(!response.ok)throw new Error("Anime search service returned "+response.status);
-        const payload=await response.json();
-        const data=(payload.data||[]).map((a:any)=>({id:String(a.mal_id),title:name(a),image:poster(a),type:"anime" as const,year:Number(a.year||0),rating:Number(a.score||0),genre:a.genres?.[0]?.name||"Anime"})).filter((x:Result)=>x.image);
-        setRemote(data);
+        const [animeResponse, movieResponse] = await Promise.all([
+          fetch("https://graphql.anilist.co", {
+            method: "POST", signal: controller.signal,
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ query: `query ($search: String) { Page(perPage: 18) { media(search: $search, type: ANIME, sort: SEARCH_MATCH) { id title { romaji english } coverImage { extraLarge large } averageScore seasonYear genres } } }`, variables: { search: q } })
+          }),
+          fetch("/api/tmdb?type=search&query="+encodeURIComponent(q), { signal: controller.signal })
+        ]);
+        const [animePayload, moviePayload] = await Promise.all([animeResponse.json(), movieResponse.json()]);
+        const animeResults=(animePayload.data?.Page?.media||[]).map((a:any)=>({
+          id:String(a.id),title:a.title?.english||a.title?.romaji||"Untitled anime",
+          image:a.coverImage?.extraLarge||a.coverImage?.large||"",type:"anime" as const,
+          year:Number(a.seasonYear||0),rating:Number(a.averageScore||0)/10,genre:a.genres?.[0]||"Anime"
+        })).filter((x:Result)=>x.image);
+        const movieResults=(moviePayload.results||[]).filter((a:any)=>a.media_type==="movie"||a.media_type==="tv").map((a:any)=>({
+          id:String(a.id),title:a.title||a.name||"Untitled",image:a.poster||"",type:"movie" as const,
+          year:Number(a.year||0),rating:Number(a.rating||0),genre:a.media_type==="tv"?"TV":"Movie"
+        })).filter((x:Result)=>x.image);
+        setRemote([...movieResults,...animeResults]);
       }catch(e){if(e instanceof Error&&e.name==="AbortError")return;setError("Anime search is temporarily unavailable. Local movie and anime matches are still shown.");}
       finally{if(!controller.signal.aborted)setSearching(false);}
     },450);
@@ -58,7 +72,7 @@ export const Search = () => {
   const results=useMemo(()=>{
     const q=term.trim().toLowerCase();
     const local=catalog.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":x.type==="anime"))&&(!q||x.title.toLowerCase().includes(q)||x.genre?.toLowerCase().includes(q)));
-    const extras=kind==="movies"?[]:remote.filter(x=>!local.some(y=>y.id===x.id));
+    const extras=remote.filter(x=>(kind==="all"||(kind==="movies"?x.type==="movie":x.type==="anime"))&&!local.some(y=>y.type===x.type&&y.id===x.id));
     return [...local,...extras];
   },[catalog,remote,term,kind]);
 
