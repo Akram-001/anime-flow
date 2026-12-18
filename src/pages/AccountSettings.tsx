@@ -21,7 +21,7 @@ const AccountSettings = () => {
       <Layout>
         <div className="container mx-auto px-4 py-8">
           <h2 className="text-center text-xl font-bold">
-            لازم تسجل دخول عشان توصل لإعدادات الحساب.
+            Please sign in to access your account settings.
           </h2>
         </div>
       </Layout>
@@ -44,16 +44,16 @@ const AccountSettings = () => {
 
       if (password) {
         if (password.length < 6) {
-          setMessage("❌ كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.");
+          setMessage("❌ Password must be at least 6 characters.");
           return;
         }
         await updatePassword(user, password);
         setPassword("");
       }
 
-      setMessage("✅ تم حفظ التغييرات بنجاح.");
+      setMessage("✅ Changes saved successfully.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "حدث خطأ غير معروف";
+      const message = error instanceof Error ? error.message : "An unknown error occurred";
       setMessage("❌ " + message);
     } finally {
       setSaving(false);
@@ -64,31 +64,31 @@ const AccountSettings = () => {
     <Layout>
       <div className="container mx-auto px-4 py-8">
         <Card className="glass border p-6 max-w-lg mx-auto">
-          <h1 className="text-2xl font-bold mb-4">إعدادات الحساب</h1>
+          <h1 className="text-2xl font-bold mb-4">Account Settings</h1>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm mb-1">اسم المستخدم</label>
+              <label className="block text-sm mb-1">Display name</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm mb-1">البريد الإلكتروني</label>
+              <label className="block text-sm mb-1">Email address</label>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm mb-1">كلمة مرور جديدة</label>
+              <label className="block text-sm mb-1">New password</label>
               <Input
                 type="password"
-                placeholder="اتركه فارغًا إذا لا تريد تغييرها"
+                placeholder="Leave blank to keep your current password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
             <Button className="w-full" onClick={handleSave} disabled={saving}>
-              {saving ? "جارٍ الحفظ..." : "حفظ التغييرات"}
+              {saving ? "Saving..." : "Save changes"}
             </Button>
             {message && <p role="status" className="text-center text-sm mt-2">{message}</p>}
             <p className="text-xs text-muted-foreground">
-              قد يطلب Firebase تسجيل الدخول مجددًا عند تغيير البريد أو كلمة المرور لأسباب أمنية.
+              Firebase may require you to sign in again when changing your email or password for security reasons.
             </p>
           </div>
         </Card>
