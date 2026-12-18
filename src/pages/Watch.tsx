@@ -37,7 +37,7 @@ export const Watch = () => {
     let active = true;
     const loadEpisode = async () => {
       if (!animeId || !episodeId) {
-        setError("رابط الحلقة غير مكتمل.");
+        setError("The episode link is incomplete.");
         setLoading(false);
         return;
       }
@@ -50,23 +50,23 @@ export const Watch = () => {
         ]);
         if (!active) return;
         if (!animeSnap.exists()) {
-          setError("الأنمي المطلوب غير موجود.");
+          setError("The requested anime was not found.");
           return;
         }
         if (!episodeSnap.exists()) {
-          setError("الحلقة المطلوبة غير موجودة.");
+          setError("The requested episode was not found.");
           return;
         }
         const episodeData = episodeSnap.data() as EpisodeData;
         if (!episodeData.videoUrl && !episodeData.streamUrl) {
-          setError("لم تتم إضافة مصدر فيديو صالح لهذه الحلقة بعد.");
+          setError("A valid video source has not been added for this episode yet.");
           return;
         }
         setAnime(animeSnap.data() as AnimeData);
         setEpisode(episodeData);
       } catch (err) {
         console.error("Failed to load episode:", err);
-        if (active) setError("تعذر تحميل بيانات الحلقة. تحقق من الاتصال والصلاحيات.");
+        if (active) setError("Could not load episode data. Check your connection and permissions.");
       } finally {
         if (active) setLoading(false);
       }
@@ -82,7 +82,7 @@ export const Watch = () => {
       if (video.paused) await video.play();
       else video.pause();
     } catch {
-      setError("تعذر تشغيل الفيديو. قد يكون رابط المصدر غير صالح أو غير مدعوم.");
+      setError("Could not play this video. The source URL may be invalid or unsupported.");
     }
   };
 
@@ -110,7 +110,7 @@ export const Watch = () => {
   };
 
   if (loading) {
-    return <Layout><div className="container mx-auto px-4 py-16 text-center">جارٍ تحميل الحلقة...</div></Layout>;
+    return <Layout><div className="container mx-auto px-4 py-16 text-center">Loading episode...</div></Layout>;
   }
 
   if (error || !episode) {
@@ -119,9 +119,9 @@ export const Watch = () => {
         <div className="container mx-auto px-4 py-16 max-w-2xl">
           <Card className="p-6 text-center">
             <AlertCircle className="w-10 h-10 text-destructive mx-auto mb-3" />
-            <h1 className="text-xl font-bold mb-2">تعذر تشغيل الحلقة</h1>
-            <p className="text-muted-foreground mb-5">{error || "بيانات الحلقة غير متاحة."}</p>
-            <Button asChild variant="outline"><Link to={animeId ? `/anime/${animeId}` : "/"}>العودة إلى صفحة الأنمي</Link></Button>
+            <h1 className="text-xl font-bold mb-2">Unable to play episode</h1>
+            <p className="text-muted-foreground mb-5">{error || "Episode data is unavailable."}</p>
+            <Button asChild variant="outline"><Link to={animeId ? `/anime/${animeId}` : "/"}>Back to anime details</Link></Button>
           </Card>
         </div>
       </Layout>
@@ -159,7 +159,7 @@ export const Watch = () => {
                 console.error("Unable to save watch history:", historyError);
               }
             }}
-            onError={() => setError("فشل تحميل مصدر الفيديو. تحقق من الرابط أو صيغة الملف وإعدادات CORS.")}
+            onError={() => setError("Failed to load video source. Check the URL, file format, and CORS settings.")}
           >
             {episode.subtitleUrl && (
               <track
@@ -211,7 +211,7 @@ export const Watch = () => {
                   <Slider value={volume} onValueChange={handleVolume} max={100} step={1} />
                 </div>
               </div>
-              <span className="text-xs text-white/75">المصدر يحدد الجودة المتاحة</span>
+              <span className="text-xs text-white/75">Available quality depends on the source</span>
             </div>
           </div>
         </div>
