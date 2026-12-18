@@ -9,7 +9,7 @@ export const Favorites = () => {
   const { favorites, removeFavorite } = useFavorites();
   const [filter, setFilter] = useState<"all" | "recent">("all");
   const visible = favorites.filter(item => filter === "all" || Date.now() - item.addedAt < 7 * 24 * 60 * 60 * 1000);
-  const routeFor = (item: typeof favorites[number]) => item.type === "movie" ? `/movie/${item.id}` : item.type === "tv" ? `/tv/${item.id}` : `/anime/${item.id}`;
+  const routeFor = (item: typeof favorites[number]) => item.type === "movie" || item.id.startsWith("cm-") ? `/movie/${item.id.replace(/^cm-/, "")}` : item.type === "tv" || item.id.startsWith("tvz-") ? `/tv/${item.id.replace(/^tvz-/, "")}` : `/anime/${item.id}`;
 
   return (
     <Layout>
