@@ -7,7 +7,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -32,12 +32,17 @@ export default function Login() {
       const userDoc = await getDoc(doc(db, "users", user.uid));
 
       if (!userDoc.exists()) {
-        toast.error("User data not found.");
-        setLoading(false);
-        return;
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          name: user.displayName || "",
+          email: user.email || "",
+          role: "user",
+          banned: false,
+          createdAt: serverTimestamp(),
+        });
       }
 
-      const data = userDoc.data();
+      const data = userDoc.exists() ? userDoc.data() : { banned: false };
 
       if (data?.banned) {
         await signOut(auth);
@@ -53,7 +58,7 @@ export default function Login() {
         description: "You are now logged in.",
         duration: 3000,
       });
-      navigate("/Profile");
+      navigate("/profile");
 
     } catch (err: any) {
       toast.error(err.message || "Login failed");
@@ -70,7 +75,17 @@ export default function Login() {
       const user = result.user;
 
       const userDoc = await getDoc(doc(db, "users", user.uid));
-      const data = userDoc.data();
+      if (!userDoc.exists()) {
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          name: user.displayName || "",
+          email: user.email || "",
+          role: "user",
+          banned: false,
+          createdAt: serverTimestamp(),
+        });
+      }
+      const data = userDoc.exists() ? userDoc.data() : { banned: false };
 
       if (data?.banned) {
         await signOut(auth);
