@@ -128,7 +128,7 @@ export default function Login() {
       <motion.div className="w-full max-w-md" initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.65, ease: "easeOut" }}>
       <Card className="auth-card p-7 sm:p-9 rounded-[2rem] w-full animate-fade-in">
         <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>
-        <p className="text-center text-[10px] tracking-[.32em] uppercase text-primary font-bold mb-3">AnimeFlow / Member access</p>
+        <p className="text-center text-[10px] tracking-[.32em] uppercase text-primary font-bold mb-3">97MOVIE / MEMBER ACCESS</p>
         <h1 className="text-3xl sm:text-4xl font-black mb-2 text-center tracking-tight">Welcome back<span className="text-primary">.</span></h1>
         <p className="text-sm text-muted-foreground text-center mb-8">Your next episode is waiting.</p>
 
