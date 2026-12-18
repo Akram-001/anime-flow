@@ -62,7 +62,7 @@ export const VIP = () => (
         ))}
       </div>
       <p className="text-center text-sm text-muted-foreground mt-8">
-        الدفع الحقيقي سيتم تفعيله بعد ربط مزود دفع آمن. اختيار الباقة لا يفعّل اشتراكًا مدفوعًا.
+        Real payments will be enabled after a secure payment provider is connected. Selecting a plan does not activate a paid subscription.
       </p>
     </div>
   </Layout>
