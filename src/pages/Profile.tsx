@@ -1,5 +1,5 @@
 import { Layout } from "@/components/Layout";
-import { User, Crown, Shield, Settings, LogOut } from "lucide-react";
+import { User, Crown, Shield, Settings, LogOut, LogIn, UserPlus, Film, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
@@ -56,11 +56,22 @@ export const Profile = () => {
   if (!user) {
     return (
       <Layout>
-        <div className="container mx-auto px-4 py-8">
-          <h2 className="text-center text-xl font-bold">
-            You are not logged in.
-          </h2>
-        </div>
+        <section className="profile-page">
+          <div className="profile-guest-card">
+            <div className="profile-guest-icon"><User size={34} /></div>
+            <span className="profile-eyebrow">YOUR 97MOVIE ACCOUNT</span>
+            <h1>Welcome to your profile</h1>
+            <p>Sign in to manage your watchlist, track your episodes, and keep your favorites in one place.</p>
+            <div className="profile-guest-actions">
+              <Button asChild size="lg" variant="hero"><Link to="/login"><LogIn size={18}/> Sign In</Link></Button>
+              <Button asChild size="lg" variant="outline"><Link to="/signup"><UserPlus size={18}/> Create Account</Link></Button>
+            </div>
+            <div className="profile-guest-benefits">
+              <span><Heart size={16}/> Save your favorites</span>
+              <span><Film size={16}/> Track what you watch</span>
+            </div>
+          </div>
+        </section>
       </Layout>
     );
   }
@@ -70,10 +81,10 @@ export const Profile = () => {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-8 pb-24 md:pb-8">
+      <div className="profile-page">
         <div className="max-w-4xl mx-auto">
           {/* Profile Header */}
-          <Card className="glass border-primary/20 p-6 mb-8">
+          <Card className="glass border-primary/20 p-6 mb-8 profile-account-card">
             <div className="flex flex-col md:flex-row items-center gap-6">
               <div className="relative">
                 <div className="w-24 h-24 rounded-full bg-gradient-primary flex items-center justify-center">
