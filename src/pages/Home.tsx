@@ -73,7 +73,22 @@ export const Home = () => {
           getDocs(query(collection(db, "movies"), orderBy("createdAt", "desc"), limit(40))).catch(() => null)
         ]);
         let animeList = animeSnap.docs.map(d => mapDoc(d.id, d.data(), "anime")).filter(Boolean) as CatalogItem[];
-        const movieList = movieSnap ? movieSnap.docs.map(d => mapDoc(d.id, d.data(), "movie")).filter(Boolean) as CatalogItem[] : [];
+        let movieList = movieSnap ? movieSnap.docs.map(d => mapDoc(d.id, d.data(), "movie")).filter(Boolean) as CatalogItem[] : [];
+        try {
+          const response = await fetch("/api/tmdb?type=trending");
+          if (response.ok) {
+            const payload = await response.json();
+            const remoteMovies = (payload.results || [])
+              .filter((item: any) => item.media_type === "movie")
+              .map((item: any) => ({
+                id: String(item.id), title: item.title || item.name || "Untitled",
+                image: item.poster || "", banner: item.backdrop || item.poster || "",
+                description: item.overview || "", rating: Number(item.rating || 0),
+                year: Number(item.year || 0), genre: "Movie", type: "movie" as const
+              })).filter((item: CatalogItem) => item.image);
+            if (remoteMovies.length) movieList = remoteMovies;
+          }
+        } catch (error) { console.warn("TMDB movie catalogue unavailable", error); }
         if (!animeList.length) {
           try {
             const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
