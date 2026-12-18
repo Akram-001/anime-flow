@@ -27,22 +27,22 @@ const Payment = () => {
             <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-4 my-6 text-left">
               <div className="flex items-center gap-2 font-semibold mb-2">
                 <AlertTriangle className="w-5 h-5 text-yellow-500" />
-                الدفع الحقيقي غير مفعّل حاليًا
+                Real payments are not enabled yet
               </div>
               <p className="text-sm text-muted-foreground">
-                لم نربط مزود دفع بعد. لن نطلب منك رقم البطاقة أو رمز CVC، ولن نعرض نجاحًا وهميًا أو نفعّل VIP قبل تأكيد عملية دفع حقيقية.
+                No payment provider is connected yet. We will not ask for your card number or CVC, show a fake success message, or activate VIP before a real payment is confirmed.
               </p>
             </div>
 
             <div className="text-sm text-muted-foreground mb-6">
-              مدة الخطة: {selectedPlan.duration}
+              Plan duration: {selectedPlan.duration}
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button asChild variant="outline">
-                <Link to="/vip"><ArrowLeft className="w-4 h-4 mr-2" /> العودة إلى باقات VIP</Link>
+                <Link to="/vip"><ArrowLeft className="w-4 h-4 mr-2" /> Back to VIP plans</Link>
               </Button>
               <Button asChild>
-                <Link to="/">العودة للرئيسية</Link>
+                <Link to="/">Back to Home</Link>
               </Button>
             </div>
           </Card>
