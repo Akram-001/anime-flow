@@ -16,7 +16,7 @@ type UserData = {
 };
 
 export const Profile = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [watchedCount, setWatchedCount] = useState(0);
@@ -52,6 +52,20 @@ export const Profile = () => {
     };
     fetchUserRole();
   }, [user]);
+
+  if (authLoading) {
+    return (
+      <Layout>
+        <section className="profile-page">
+          <div className="profile-guest-card" aria-live="polite">
+            <div className="profile-guest-icon"><User size={34} /></div>
+            <h1>Loading your account…</h1>
+            <p>Please wait while 97movie checks your sign-in status.</p>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
 
   if (!user) {
     return (
