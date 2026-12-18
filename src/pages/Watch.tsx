@@ -1,194 +1,216 @@
-// src/pages/Watch.tsx
 import { Layout } from "@/components/Layout";
-import { useState, useRef } from "react";
-import { 
-  Play, Pause, Volume2, VolumeX, Maximize, Settings, 
-  SkipBack, SkipForward, Subtitles, Download 
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Play, Pause, Volume2, VolumeX, Maximize, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// mock مؤقت – تقدر تجيب البيانات من Firestore بداله
-const mockEpisode = {
-  id: 1,
-  title: "Boni and Kuma",
-  animeTitle: "Attack on Titan",
-  number: 1,
-  season: "Season 1",
-  duration: "24:32",
-  currentTime: "00:00",
-  videoUrl: "https://pixeldrain.com/api/file/yjXSwC4q" // رابط مباشر للفيديو
+type AnimeData = { title?: string };
+type EpisodeData = {
+  title?: string;
+  number?: number;
+  season?: string;
+  duration?: string;
+  videoUrl?: string;
+  streamUrl?: string;
+  subtitleUrl?: string;
+  subtitleLanguage?: string;
 };
 
 export const Watch = () => {
+  const { animeId, episodeId } = useParams<{ animeId: string; episodeId: string }>();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [anime, setAnime] = useState<AnimeData | null>(null);
+  const [episode, setEpisode] = useState<EpisodeData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState([75]);
   const [progress, setProgress] = useState([0]);
-  const [quality, setQuality] = useState("720p");
-  const [subtitles, setSubtitles] = useState("English");
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [duration, setDuration] = useState(0);
 
-  // Play / Pause
-  const togglePlay = () => {
-    if (!videoRef.current) return;
-    if (isPlaying) {
-      videoRef.current.pause();
-    } else {
-      videoRef.current.play();
+  useEffect(() => {
+    let active = true;
+    const loadEpisode = async () => {
+      if (!animeId || !episodeId) {
+        setError("رابط الحلقة غير مكتمل.");
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        const [animeSnap, episodeSnap] = await Promise.all([
+          getDoc(doc(db, "animes", animeId)),
+          getDoc(doc(db, "animes", animeId, "episodes", episodeId)),
+        ]);
+        if (!active) return;
+        if (!animeSnap.exists()) {
+          setError("الأنمي المطلوب غير موجود.");
+          return;
+        }
+        if (!episodeSnap.exists()) {
+          setError("الحلقة المطلوبة غير موجودة.");
+          return;
+        }
+        const episodeData = episodeSnap.data() as EpisodeData;
+        if (!episodeData.videoUrl && !episodeData.streamUrl) {
+          setError("لم تتم إضافة مصدر فيديو صالح لهذه الحلقة بعد.");
+          return;
+        }
+        setAnime(animeSnap.data() as AnimeData);
+        setEpisode(episodeData);
+      } catch (err) {
+        console.error("Failed to load episode:", err);
+        if (active) setError("تعذر تحميل بيانات الحلقة. تحقق من الاتصال والصلاحيات.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadEpisode();
+    return () => { active = false; };
+  }, [animeId, episodeId]);
+
+  const togglePlay = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (video.paused) await video.play();
+      else video.pause();
+    } catch {
+      setError("تعذر تشغيل الفيديو. قد يكون رابط المصدر غير صالح أو غير مدعوم.");
     }
-    setIsPlaying(!isPlaying);
   };
 
-  // Progress Bar
-  const handleTimeUpdate = () => {
-    if (!videoRef.current) return;
-    const progressValue = (videoRef.current.currentTime / videoRef.current.duration) * 100;
-    setProgress([progressValue]);
+  const handleSeek = (value: number[]) => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+    video.currentTime = (value[0] / 100) * video.duration;
+    setProgress(value);
   };
 
-  const handleSeek = (val: number[]) => {
-    if (!videoRef.current) return;
-    const newTime = (val[0] / 100) * videoRef.current.duration;
-    videoRef.current.currentTime = newTime;
-    setProgress(val);
+  const handleVolume = (value: number[]) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = value[0] / 100;
+    video.muted = value[0] === 0;
+    setVolume(value);
+    setIsMuted(value[0] === 0);
   };
 
-  // Volume
-  const handleVolume = (val: number[]) => {
-    if (!videoRef.current) return;
-    const vol = val[0] / 100;
-    videoRef.current.volume = vol;
-    setVolume(val);
-    setIsMuted(vol === 0);
+  const formatTime = (seconds: number) => {
+    if (!Number.isFinite(seconds)) return "00:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
+
+  if (loading) {
+    return <Layout><div className="container mx-auto px-4 py-16 text-center">جارٍ تحميل الحلقة...</div></Layout>;
+  }
+
+  if (error || !episode) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-16 max-w-2xl">
+          <Card className="p-6 text-center">
+            <AlertCircle className="w-10 h-10 text-destructive mx-auto mb-3" />
+            <h1 className="text-xl font-bold mb-2">تعذر تشغيل الحلقة</h1>
+            <p className="text-muted-foreground mb-5">{error || "بيانات الحلقة غير متاحة."}</p>
+            <Button asChild variant="outline"><Link to={animeId ? `/anime/${animeId}` : "/"}>العودة إلى صفحة الأنمي</Link></Button>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
+
+  const source = episode.videoUrl || episode.streamUrl || "";
 
   return (
     <Layout>
       <div className="pb-24 md:pb-8">
-        {/* Video Player */}
         <div className="relative bg-black aspect-video">
           <video
             ref={videoRef}
-            src={mockEpisode.videoUrl}
+            src={source}
             className="w-full h-full"
-            onTimeUpdate={handleTimeUpdate}
+            controls={false}
+            playsInline
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (video.duration) setProgress([(video.currentTime / video.duration) * 100]);
+            }}
             onEnded={() => setIsPlaying(false)}
-          />
+            onError={() => setError("فشل تحميل مصدر الفيديو. تحقق من الرابط أو صيغة الملف وإعدادات CORS.")}
+          >
+            {episode.subtitleUrl && (
+              <track
+                kind="subtitles"
+                src={episode.subtitleUrl}
+                srcLang="en"
+                label={episode.subtitleLanguage || "Subtitles"}
+                default
+              />
+            )}
+          </video>
 
-          {/* Controls Overlay */}
-          <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/70 via-transparent to-black/40">
-            
-            {/* Top Controls */}
-            <div className="flex items-center justify-between p-4 text-white">
-              <div>
-                <h2 className="text-lg font-semibold">{mockEpisode.animeTitle}</h2>
-                <p className="text-sm text-white/80">
-                  {mockEpisode.season} • Episode {mockEpisode.number}: {mockEpisode.title}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 md:p-5">
+            <div className="flex items-center justify-between text-white mb-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold truncate">{anime?.title || "Anime"}</h2>
+                <p className="text-xs text-white/75 truncate">
+                  {episode.season ? `${episode.season} · ` : ""}Episode {episode.number ?? episodeId}: {episode.title || "Untitled"}
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-                  <Subtitles className="w-5 h-5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-                  <Settings className="w-5 h-5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20" onClick={() => videoRef.current?.requestFullscreen()}>
-                  <Maximize className="w-5 h-5" />
-                </Button>
-              </div>
-            </div>
-
-            {/* Center Play Button */}
-            <div className="flex items-center justify-center">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/30"
-                onClick={togglePlay}
-              >
-                {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8" />}
+              <Button variant="ghost" size="icon" className="text-white" onClick={() => videoRef.current?.requestFullscreen()}>
+                <Maximize className="w-5 h-5" />
               </Button>
             </div>
-
-            {/* Bottom Controls */}
-            <div className="p-4">
-              {/* Progress Bar */}
-              <Slider
-                value={progress}
-                onValueChange={handleSeek}
-                max={100}
-                step={1}
-                className="w-full"
-              />
-              <div className="flex items-center justify-between mt-2 text-white text-xs">
-                <span>{Math.floor((progress[0] / 100) * (videoRef.current?.duration || 0))}s</span>
-                <span>{mockEpisode.duration}</span>
-              </div>
-
-              {/* Control Buttons */}
-              <div className="flex items-center justify-between mt-3">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-                    <SkipBack className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-white hover:bg-white/20"
-                    onClick={togglePlay}
-                  >
-                    {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-                  </Button>
-                  <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
-                    <SkipForward className="w-5 h-5" />
-                  </Button>
-
-                  {/* Volume */}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-white hover:bg-white/20"
-                      onClick={() => {
-                        if (!videoRef.current) return;
-                        videoRef.current.muted = !isMuted;
-                        setIsMuted(!isMuted);
-                      }}
-                    >
-                      {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                    </Button>
-                    <div className="w-20">
-                      <Slider value={volume} onValueChange={handleVolume} max={100} step={1} />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <Select value={quality} onValueChange={setQuality}>
-                    <SelectTrigger className="w-20 h-8 text-white border-white/20 bg-white/10">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1080p">1080p</SelectItem>
-                      <SelectItem value="720p">720p</SelectItem>
-                      <SelectItem value="480p">480p</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <Slider value={progress} onValueChange={handleSeek} max={100} step={0.1} className="w-full" />
+            <div className="flex justify-between text-xs text-white/80 mt-1">
+              <span>{formatTime((progress[0] / 100) * duration)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+            <div className="flex items-center justify-between mt-2">
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon" className="text-white" onClick={togglePlay}>
+                  {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-white"
+                  onClick={() => {
+                    const video = videoRef.current;
+                    if (!video) return;
+                    video.muted = !video.muted;
+                    setIsMuted(video.muted);
+                  }}
+                >
+                  {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                </Button>
+                <div className="w-20 hidden sm:block">
+                  <Slider value={volume} onValueChange={handleVolume} max={100} step={1} />
                 </div>
               </div>
+              <span className="text-xs text-white/75">المصدر يحدد الجودة المتاحة</span>
             </div>
           </div>
         </div>
 
-        {/* Info + Episodes List (زي ما كان عندك) */}
         <div className="container mx-auto px-4 py-6">
           <Card className="p-6">
-            <h1 className="text-2xl font-bold">Episode {mockEpisode.number}: {mockEpisode.title}</h1>
-            <p className="text-muted-foreground">{mockEpisode.animeTitle} • {mockEpisode.season}</p>
+            <h1 className="text-2xl font-bold">
+              Episode {episode.number ?? episodeId}: {episode.title || "Untitled"}
+            </h1>
+            <p className="text-muted-foreground">{anime?.title || "Anime"}{episode.season ? ` · ${episode.season}` : ""}</p>
           </Card>
         </div>
       </div>
