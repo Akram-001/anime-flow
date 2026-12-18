@@ -52,7 +52,7 @@ export default function MovieDetails() {
     };
     void load();
     return()=>{active=false;};
-  },[id]);
+  },[id,isSeries]);
 
   const title=movie?.title||movie?.name||(isSeries?"Untitled series":"Untitled movie");
   const image=movie?.posterUrl||movie?.poster||movie?.image||"";
