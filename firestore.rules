@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function myRole() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? myUser().role
+        : 'user';
+    }
+
+    function isOwner() {
+      return signedIn() && request.auth.token.email == 'akramgourri2007@gmail.com';
+    }
+
+    function roleRank(role) {
+      return role == 'owner' ? 0 :
+        role == 'founder' ? 1 :
+        role == 'admin' ? 2 :
+        role == 'moderator' ? 3 :
+        role == 'vip' ? 4 : 5;
+    }
+
+    function isStaff() {
+      return isOwner() || myRole() in ['owner', 'founder', 'admin', 'moderator'];
+    }
+
+    function canModerateTarget(targetUid) {
+      return isOwner() ||
+        (isStaff() &&
+          roleRank(get(/databases/$(database)/documents/users/$(targetUid)).data.role) >
+          roleRank(myRole()));
+    }
+
+    function safeSelfProfileUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['name', 'email', 'photoURL', 'updatedAt']);
+    }
+
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'user'
+        && request.resource.data.banned == false;
+
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && safeSelfProfileUpdate()) ||
+        (isOwner() && uid != request.auth.uid) ||
+        (isStaff() && canModerateTarget(uid) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'banned', 'updatedAt']) &&
+          request.resource.data.role == resource.data.role)
+      );
+
+      allow delete: if isOwner() && uid != request.auth.uid;
+    }
+
+    match /animes/{animeId} {
+      allow read: if true;
+      allow create, update, delete: if isStaff();
+
+      match /episodes/{episodeId} {
+        allow read: if true;
+        allow create, update, delete: if isStaff();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
