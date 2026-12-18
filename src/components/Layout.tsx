@@ -4,8 +4,8 @@ import { Navigation } from "@/components/Navigation";
 interface LayoutProps { children: ReactNode; }
 
 export const Layout = ({ children }: LayoutProps) => (
-  <div className="min-h-screen bg-background">
-    <main className="pb-24">{children}</main>
+  <div className="af-app-shell">
+    <main className="af-main-content">{children}</main>
     <Navigation />
   </div>
 );
