@@ -93,7 +93,7 @@ export default function MovieDetails() {
               <p className="ninety-detail-description">{movie.description||movie.synopsis||"No description has been added for this title yet."}</p>
               <div className="ninety-detail-actions">
                 {movie.videoUrl||movie.streamUrl ? <Button className="ninety-primary-button" onClick={()=>setPlaying(v=>!v)}><Play size={17} fill="currentColor"/>{playing?"Hide player":isSeries?"Watch series":"Watch movie"}</Button> : <span className="ninety-source-note">Video source has not been added yet.</span>}
-                <Button variant="outline" className="ninety-glass-button" onClick={()=>toggleFavorite({id:String(id),title,image,rating:Number(movie.rating||0),genre:genres[0]||"Movie",year:Number(movie.year||movie.releaseYear||0)})}><BookmarkPlus size={17}/>{favorite?"Saved to My List":"Add to My List"}</Button>
+                <Button variant="outline" className="ninety-glass-button" onClick={()=>toggleFavorite({id:String(id),title,image,rating:Number(movie.rating||0),genre:genres[0]||"Movie",year:Number(movie.year||movie.releaseYear||0),type:isSeries?"tv":"movie"})}><BookmarkPlus size={17}/>{favorite?"Saved to My List":"Add to My List"}</Button>
               </div>
             </div>
           </div>
