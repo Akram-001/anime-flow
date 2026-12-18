@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Layout } from "@/components/Layout";
@@ -11,11 +11,12 @@ type Movie = {
   title?: string; name?: string; description?: string; synopsis?: string;
   image?: string; poster?: string; posterUrl?: string; banner?: string; backdrop?: string;
   rating?: number; year?: number; releaseYear?: number; genre?: string; genres?: string[];
-  duration?: string; runtime?: string; videoUrl?: string; streamUrl?: string;
+  duration?: string; runtime?: string; videoUrl?: string; streamUrl?: string; number_of_seasons?: number; number_of_episodes?: number;
 };
 
 export default function MovieDetails() {
   const { id } = useParams<{id:string}>();
+  const isSeries = useLocation().pathname.startsWith("/tv/");
   const [movie,setMovie] = useState<Movie|null>(null);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
@@ -27,11 +28,11 @@ export default function MovieDetails() {
     const load=async()=>{
       if(!id){setError("Movie not found.");setLoading(false);return;}
       try{
-        const snap=await getDoc(doc(db,"movies",id)).catch(()=>null);
+        const snap=await getDoc(doc(db,isSeries?"series":"movies",id)).catch(()=>null);
         if(!active)return;
         if(snap?.exists()) setMovie(snap.data() as Movie);
         else {
-          const response = await fetch(`/api/tmdb?type=movie&id=${encodeURIComponent(id)}`);
+          const response = await fetch(`/api/tmdb?type=${isSeries?"tv-detail":"movie"}&id=${encodeURIComponent(id)}`);
           if (!response.ok) throw new Error("TMDB movie details unavailable");
           const data = await response.json();
           setMovie({
@@ -39,7 +40,8 @@ export default function MovieDetails() {
             image: data.poster || "", poster: data.poster || "", banner: data.backdrop || "",
             rating: Number(data.rating || 0), year: Number(data.year || 0),
             genres: Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
-            duration: data.runtime ? data.runtime + " min" : ""
+            duration: isSeries ? (Array.isArray(data.episode_run_time) && data.episode_run_time[0] ? data.episode_run_time[0] + " min/episode" : "") : (data.runtime ? data.runtime + " min" : ""),
+            number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes
           });
         }
       }catch(e){console.error("Movie details load failed",e);if(active)setError("Could not load this movie. Check your connection and Firestore access.");}
@@ -49,7 +51,7 @@ export default function MovieDetails() {
     return()=>{active=false;};
   },[id]);
 
-  const title=movie?.title||movie?.name||"Untitled movie";
+  const title=movie?.title||movie?.name||(isSeries?"Untitled series":"Untitled movie");
   const image=movie?.posterUrl||movie?.poster||movie?.image||"";
   const banner=movie?.banner||movie?.backdrop||image;
   const genres=movie?.genres|| (movie?.genre?[movie.genre]:[]);
@@ -64,17 +66,17 @@ export default function MovieDetails() {
           <div className="ninety-detail-layout">
             <div className="ninety-detail-poster"><img src={image} alt={title}/></div>
             <div className="ninety-detail-copy">
-              <span className="ninety-eyebrow">97MOVIE ORIGINAL CATALOGUE · FILM</span>
+              <span className="ninety-eyebrow">97MOVIE ORIGINAL CATALOGUE · {isSeries ? "TV SERIES" : "FILM"}</span>
               <h1>{title}</h1>
               <div className="ninety-detail-facts">
                 {movie.rating!==undefined&&<span><Star size={15} fill="currentColor"/> {Number(movie.rating).toFixed(1)}</span>}
-                {(movie.year||movie.releaseYear)&&<span><CalendarDays size={15}/>{movie.year||movie.releaseYear}</span>}
+                {(movie.year||movie.releaseYear)&&<span><CalendarDays size={15}/>{movie.year||movie.releaseYear}</span>}{isSeries&&movie.number_of_seasons&&<span><Film size={15}/>{movie.number_of_seasons} seasons</span>}{isSeries&&movie.number_of_episodes&&<span>{movie.number_of_episodes} episodes</span>}
                 {(movie.duration||movie.runtime)&&<span><Clock3 size={15}/>{movie.duration||movie.runtime}</span>}
               </div>
               <div className="ninety-detail-genres">{genres.map(g=><span key={g}>{g}</span>)}</div>
               <p className="ninety-detail-description">{movie.description||movie.synopsis||"No description has been added for this title yet."}</p>
               <div className="ninety-detail-actions">
-                {movie.videoUrl||movie.streamUrl ? <Button className="ninety-primary-button" onClick={()=>setPlaying(v=>!v)}><Play size={17} fill="currentColor"/>{playing?"Hide player":"Watch movie"}</Button> : <span className="ninety-source-note">Video source has not been added yet.</span>}
+                {movie.videoUrl||movie.streamUrl ? <Button className="ninety-primary-button" onClick={()=>setPlaying(v=>!v)}><Play size={17} fill="currentColor"/>{playing?"Hide player":isSeries?"Watch series":"Watch movie"}</Button> : <span className="ninety-source-note">Video source has not been added yet.</span>}
                 <Button variant="outline" className="ninety-glass-button" onClick={()=>toggleFavorite({id:String(id),title,image,rating:Number(movie.rating||0),genre:genres[0]||"Movie",year:Number(movie.year||movie.releaseYear||0)})}><BookmarkPlus size={17}/>{favorite?"Saved to My List":"Add to My List"}</Button>
               </div>
             </div>
