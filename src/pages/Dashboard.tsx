@@ -437,7 +437,7 @@ const saveModalUser = async () => {
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8 space-y-8">
-       {/* Admin Dashboard Header */}
+       {/* 97movie Control Center Header */}
 <div className="text-center mb-10 mt-6">
   <div className="flex justify-center mb-4">
     <div className="bg-gradient-to-tr from-yellow-400 to-yellow-600 p-3 rounded-full shadow-lg">
@@ -467,7 +467,7 @@ const saveModalUser = async () => {
   </p>
 </div>
 
-        <div className="mt-5 flex justify-center">
+        <div className="mt-5 flex justify-center gap-3 flex-wrap">\n          <Button asChild className="ninety-primary-button"><a href="/dashboard/movies"><Film className="w-4 h-4 mr-2"/> Manage movies</a></Button>
           <Button variant="outline" onClick={refreshDashboard} disabled={refreshing}>
             <RefreshCw className={"w-4 h-4 mr-2 " + (refreshing ? "animate-spin" : "")} />
             {refreshing ? "Refreshing..." : "Refresh dashboard"}
