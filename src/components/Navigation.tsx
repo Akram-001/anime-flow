@@ -1,22 +1,13 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { 
-  Home, 
-  Search, 
-  Heart, 
-  User, 
-  Play,
-  Settings,
-  Menu,
-  X
-} from "lucide-react";
+import { NavLink, useLocation, Link } from "react-router-dom";
+import { Home, Search, Heart, User, Settings, Menu, X, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.png";
 
 const navItems = [
   { path: "/", icon: Home, label: "Home" },
-  { path: "/search", icon: Search, label: "Search" },
-  { path: "/favorites", icon: Heart, label: "Favorites" },
+  { path: "/search", icon: Search, label: "Discover" },
+  { path: "/favorites", icon: Heart, label: "My List" },
   { path: "/profile", icon: User, label: "Profile" },
   { path: "/settings", icon: Settings, label: "Settings" },
 ];
@@ -27,127 +18,54 @@ export const Navigation = () => {
 
   return (
     <>
-      {/* Desktop Navigation */}
-      <nav className="hidden md:flex fixed top-0 left-0 right-0 z-50 glass border-b border-white/10">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-3">
-              <img src={logo} alt="AnimeFlow" className="w-10 h-10" />
-              <span className="text-xl font-bold gradient-text">AnimeFlow</span>
-            </div>
+      <header className="af-header">
+        <div className="af-header-inner">
+          <Link to="/" className="af-brand" aria-label="AnimeFlow home">
+            <span className="af-brand-mark"><img src={logo} alt="" /></span>
+            <span>ANIME<span>FLOW</span></span>
+          </Link>
 
-            {/* Navigation Links */}
-            <div className="flex items-center gap-8">
-              {navItems.map(({ path, icon: Icon, label }) => (
-                <NavLink
-                  key={path}
-                  to={path}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
-                      isActive
-                        ? "text-primary bg-primary/10 font-semibold"
-                        : "text-muted-foreground hover:text-primary hover:bg-primary/5"
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm font-medium">{label}</span>
-                </NavLink>
-              ))}
-            </div>
+          <nav className="af-desktop-nav" aria-label="Main navigation">
+            {navItems.map(({ path, icon: Icon, label }) => (
+              <NavLink key={path} to={path} end={path === "/"} className={({ isActive }) => `af-nav-link ${isActive ? "active" : ""}`}>
+                <Icon size={17} strokeWidth={2} /><span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
 
-            {/* User Actions */}
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={() => window.location.href = '/login'}>
-                Sign In
-              </Button>
-              <Button variant="hero" size="sm">
-                Get VIP
-              </Button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Mobile Navigation */}
-      <nav className="md:hidden fixed top-0 left-0 right-0 z-50 glass border-b border-white/10">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <img src={logo} alt="AnimeFlow" className="w-8 h-8" />
-              <span className="text-lg font-bold gradient-text">AnimeFlow</span>
-            </div>
-
-            {/* Mobile Menu Toggle */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <div className="af-header-actions">
+            <Link to="/vip" className="af-vip-link"><Crown size={16} /> <span>VIP</span></Link>
+            <Button variant="ghost" size="icon" className="af-mobile-menu md:hidden" aria-label="Toggle menu" onClick={() => setIsMobileMenuOpen(v => !v)}>
+              {isMobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
             </Button>
+            <Link to="/profile" className="af-avatar-link" aria-label="Profile"><User size={18} /></Link>
           </div>
         </div>
-
-        {/* Mobile Menu Overlay */}
         {isMobileMenuOpen && (
-          <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-md border-b border-white/10 animate-slide-up z-40">
-            <div className="p-4 space-y-2">
-              {navItems.map(({ path, icon: Icon, label }) => (
-                <NavLink
-                  key={path}
-                  to={path}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 ${
-                      isActive
-                        ? "text-primary bg-primary/10 font-semibold"
-                        : "text-muted-foreground hover:text-primary hover:bg-primary/5"
-                    }`
-                  }
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{label}</span>
-                </NavLink>
-              ))}
-              
-              <div className="pt-4 border-t border-white/10 space-y-2">
-                <Button variant="outline" className="w-full justify-start" size="lg" onClick={() => window.location.href = '/login'}>
-                  Sign In
-                </Button>
-                <Button variant="hero" className="w-full justify-start" size="lg">
-                  Get VIP
-                </Button>
-              </div>
-            </div>
+          <div className="af-mobile-drawer">
+            {navItems.map(({ path, icon: Icon, label }) => (
+              <NavLink key={path} to={path} end={path === "/"} onClick={() => setIsMobileMenuOpen(false)} className={({ isActive }) => `af-mobile-link ${isActive ? "active" : ""}`}>
+                <Icon size={19} /><span>{label}</span>
+              </NavLink>
+            ))}
+            <Link to="/vip" onClick={() => setIsMobileMenuOpen(false)} className="af-mobile-link"><Crown size={19} /><span>VIP Membership</span></Link>
           </div>
         )}
-      </nav>
+      </header>
 
-      {/* Bottom Navigation (Mobile) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass border-t border-white/10">
-        <div className="grid grid-cols-5 gap-1 p-2">
-          {navItems.map(({ path, icon: Icon, label }) => {
-            const isActive = location.pathname === path;
-            return (
-              <NavLink
-                key={path}
-                to={path}
-                className={`flex flex-col items-center gap-1 p-3 rounded-lg transition-all duration-300 ${
-                  isActive
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-primary"
-                }`}
-              >
-                <Icon className={`w-5 h-5 ${isActive ? 'animate-scale-in' : ''}`} />
-                <span className="text-xs font-medium">{label}</span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </div>
+      <nav className="af-bottom-nav" aria-label="Mobile navigation">
+        {navItems.slice(0, 2).map(({ path, icon: Icon, label }) => (
+          <NavLink key={path} to={path} end={path === "/"} className={({ isActive }) => `af-bottom-link ${isActive ? "active" : ""}`}>
+            <Icon size={21} strokeWidth={2} /><span>{label}</span>
+          </NavLink>
+        ))}
+        <Link to="/vip" className="af-bottom-vip" aria-label="VIP"><Crown size={22} /></Link>
+        {navItems.slice(2, 4).map(({ path, icon: Icon, label }) => (
+          <NavLink key={path} to={path} className={({ isActive }) => `af-bottom-link ${isActive ? "active" : ""}`}>
+            <Icon size={21} strokeWidth={2} /><span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
     </>
   );
 };
