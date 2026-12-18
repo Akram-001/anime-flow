@@ -812,9 +812,13 @@ body { overflow-x:hidden; }
   .af-main-content { padding-top:40px; padding-bottom:132px; }
 }
 @media (max-width:767px) {
-  .af-main-content { padding-top:18px !important; padding-bottom:118px !important; }
+  /* No artificial blank strip above the first screen on mobile. */
+  .af-main-content { padding-top:0 !important; padding-bottom:118px !important; }
   .af-main-content .container { width:calc(100% - 32px); padding-left:0; padding-right:0; }
   .af-main-content section { scroll-margin-top:16px; }
+  .ninety-detail-content { padding-top:18px; }
+  .profile-page { padding-top:10px; }
+  .profile-guest-card { margin-top:8px; }
 }
 
 /* Profile page: clear hierarchy and an obvious authentication path */
