@@ -32,16 +32,19 @@ export default function MovieDetails() {
         if(!active)return;
         if(snap?.exists()) setMovie(snap.data() as Movie);
         else {
-          const response = await fetch(`/api/tmdb?type=${isSeries?"tv-detail":"movie"}&id=${encodeURIComponent(id)}`);
+          const response = await fetch(isSeries && id.startsWith("tvz-") ? `https://api.tvmaze.com/shows/${encodeURIComponent(id.slice(4))}?embed=episodes` : `/api/tmdb?type=${isSeries?"tv-detail":"movie"}&id=${encodeURIComponent(id)}`);
           if (!response.ok) throw new Error("TMDB movie details unavailable");
           const data = await response.json();
+          const isTvMaze = isSeries && id.startsWith("tvz-");
+          const tvMazeImage = data.image?.original || data.image?.medium || "";
           setMovie({
-            title: data.title || data.name, description: data.overview || "",
-            image: data.poster || "", poster: data.poster || "", banner: data.backdrop || "",
-            rating: Number(data.rating || 0), year: Number(data.year || 0),
-            genres: Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
-            duration: isSeries ? (Array.isArray(data.episode_run_time) && data.episode_run_time[0] ? data.episode_run_time[0] + " min/episode" : "") : (data.runtime ? data.runtime + " min" : ""),
-            number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes
+            title: data.title || data.name, description: isTvMaze ? (data.summary || "").replace(/<[^>]*>/g, "") : data.overview || "",
+            image: isTvMaze ? tvMazeImage : data.poster || "", poster: isTvMaze ? tvMazeImage : data.poster || "", banner: isTvMaze ? tvMazeImage : data.backdrop || "",
+            rating: Number(isTvMaze ? data.rating?.average || 0 : data.rating || 0),
+            year: Number(isTvMaze ? String(data.premiered || "").slice(0,4) : data.year || 0),
+            genres: isTvMaze ? (data.genres || []) : Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
+            duration: isSeries ? (isTvMaze ? (data.runtime ? data.runtime + " min/episode" : "") : (Array.isArray(data.episode_run_time) && data.episode_run_time[0] ? data.episode_run_time[0] + " min/episode" : "")) : (data.runtime ? data.runtime + " min" : ""),
+            number_of_seasons: data.number_of_seasons, number_of_episodes: isTvMaze ? data._embedded?.episodes?.length : data.number_of_episodes
           });
         }
       }catch(e){console.error("Movie details load failed",e);if(active)setError("Could not load this movie. Check your connection and Firestore access.");}
