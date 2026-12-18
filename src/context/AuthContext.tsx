@@ -1,83 +1,132 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
+import {
+  User,
+  browserLocalPersistence,
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { toast } from "sonner";
 
-interface AuthContextType {
+type AuthContextValue = {
   user: User | null;
-  logout: () => Promise<void>;
   loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  logout: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function syncUserProfile(user: User, name?: string) {
+  const ref = doc(db, "users", user.uid);
+  const snapshot = await getDoc(ref);
+  if (snapshot.exists()) {
+    if (snapshot.data()?.banned === true) {
+      await signOut(auth);
+      throw new Error("This account has been disabled. Contact the site administrator.");
+    }
+    return;
+  }
+
+  await setDoc(ref, {
+    uid: user.uid,
+    name: name || user.displayName || "",
+    email: user.email || "",
+    role: "user",
+    banned: false,
+    createdAt: serverTimestamp(),
+  });
 }
 
-const AuthContext = createContext<AuthContextType>({
-  user: null,
-  logout: async () => {},
-  loading: true,
-});
-
-export const useAuth = () => useContext(AuthContext);
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider");
+  return value;
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      try {
-        if (!currentUser) {
-          setUser(null);
-          setLoading(false);
-          return;
-        }
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
 
-        const userRef = doc(db, "users", currentUser.uid);
-        const snap = await getDoc(userRef);
+    setPersistence(auth, browserLocalPersistence)
+      .catch((error) => console.error("Firebase persistence setup failed:", error))
+      .then(() => {
+        if (!active) return;
+        unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+          if (!active) return;
+          if (!currentUser) {
+            setUser(null);
+            setLoading(false);
+            return;
+          }
+          try {
+            const profile = await getDoc(doc(db, "users", currentUser.uid));
+            if (profile.exists() && profile.data()?.banned === true) {
+              await signOut(auth);
+              if (active) setUser(null);
+              return;
+            }
+          } catch (error) {
+            // Firestore profile reads must not erase a valid Firebase Auth session.
+            console.error("Could not verify account profile:", error);
+          }
+          if (active) setUser(currentUser);
+          if (active) setLoading(false);
+        });
+      });
 
-        if (!snap.exists()) {
-          await setDoc(userRef, {
-            uid: currentUser.uid,
-            email: currentUser.email || "",
-            role: "user",
-            banned: false,
-            createdAt: serverTimestamp(),
-          });
-        }
-
-        const data = snap.exists() ? snap.data() : { banned: false };
-
-        if (data?.banned) {
-          await signOut(auth);
-          setUser(null);
-          setLoading(false);
-          setTimeout(() => toast.error("🚫 Your account is banned."), 100);
-          return;
-        }
-
-        setUser(currentUser);
-        setLoading(false);
-        setTimeout(() => toast.success(`👋 Welcome back, ${currentUser.email || "User"}!`), 100);
-
-      } catch (error) {
-        console.error("Auth profile check failed; preserving Firebase session:", error);
-        // Authentication has already succeeded. A temporary Firestore rules/config issue
-        // must not silently turn a valid Firebase session into a logged-out UI state.
-        setUser(currentUser);
-        setLoading(false);
-        setTimeout(() => toast.error("Signed in, but account details could not be loaded. Check Firestore rules."), 100);
-      }
-    });
-
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
+
+  const login = async (email: string, password: string) => {
+    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    await syncUserProfile(credential.user);
+    setUser(credential.user);
+  };
+
+  const register = async (name: string, email: string, password: string) => {
+    const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    await updateProfile(credential.user, { displayName: name.trim() });
+    await syncUserProfile(credential.user, name.trim());
+    setUser(credential.user);
+  };
+
+  const loginWithGoogle = async () => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const credential = await signInWithPopup(auth, provider);
+    await syncUserProfile(credential.user);
+    setUser(credential.user);
+  };
+
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  };
 
   const logout = async () => {
     await signOut(auth);
-    toast.success("You have logged out.");
+    setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, logout, loading }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, resetPassword, logout }}>
       {children}
     </AuthContext.Provider>
   );
