@@ -91,21 +91,37 @@ export const Home = () => {
         } catch (error) { console.warn("TMDB movie catalogue unavailable", error); }
         if (!animeList.length) {
           try {
-            const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+            const response = await fetch("https://graphql.anilist.co", {
+              method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify({ query: `query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }` })
+            });
             if (response.ok) {
               const payload = await response.json();
-              animeList = (payload.data || []).map((a: any) => mapDoc(String(a.mal_id), a, "anime")).filter(Boolean) as CatalogItem[];
-            }
-          } catch (e) { console.warn("Anime catalogue fallback unavailable", e); }
+              animeList = (payload.data?.Page?.media || []).map((a: any) => ({
+                id: String(a.id), title: a.title?.english || a.title?.romaji || "Untitled anime",
+                image: a.coverImage?.extraLarge || a.coverImage?.large || "", banner: a.bannerImage || "",
+                description: a.description || "", rating: Number(a.averageScore || 0) / 10,
+                year: Number(a.seasonYear || 0), genre: a.genres?.[0] || "Anime",
+                genres: a.genres || [], episodes: Number(a.episodes || 0), type: "anime" as const
+              })).filter((a: CatalogItem) => a.image);
+            }          } catch (e) { console.warn("Anime catalogue fallback unavailable", e); }
         }
         if (alive) { setAnime(animeList); setMovies(movieList); }
       } catch (error) {
         console.error("97movie catalogue error:", error);
         try {
-          const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+          const response = await fetch("https://graphql.anilist.co", {
+            method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ query: `query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }` })
+          });
           const payload = await response.json();
-          if (alive) setAnime((payload.data || []).map((a: any) => mapDoc(String(a.mal_id), a, "anime")).filter(Boolean) as CatalogItem[]);
-        } catch (fallbackError) { console.error(fallbackError); }
+          if (alive) setAnime((payload.data?.Page?.media || []).map((a: any) => ({
+            id: String(a.id), title: a.title?.english || a.title?.romaji || "Untitled anime",
+            image: a.coverImage?.extraLarge || a.coverImage?.large || "", banner: a.bannerImage || "",
+            description: a.description || "", rating: Number(a.averageScore || 0) / 10,
+            year: Number(a.seasonYear || 0), genre: a.genres?.[0] || "Anime",
+            genres: a.genres || [], episodes: Number(a.episodes || 0), type: "anime" as const
+          })).filter((a: CatalogItem) => a.image));        } catch (fallbackError) { console.error(fallbackError); }
       } finally { if (alive) setLoading(false); }
     };
     void load();
