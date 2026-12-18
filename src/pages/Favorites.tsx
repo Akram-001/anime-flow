@@ -9,7 +9,8 @@ export const Favorites = () => {
   const { favorites, removeFavorite } = useFavorites();
   const [filter, setFilter] = useState<"all" | "recent">("all");
   const visible = favorites.filter(item => filter === "all" || Date.now() - item.addedAt < 7 * 24 * 60 * 60 * 1000);
-  const routeFor = (item: typeof favorites[number]) => item.type === "movie" || item.id.startsWith("cm-") ? `/movie/${item.id}` : item.type === "tv" || item.id.startsWith("tvz-") ? `/tv/${item.id}` : `/anime/${item.id}`;
+  const kindFor = (item: typeof favorites[number]) => item.type || (item.id.startsWith("cm-") ? "movie" : item.id.startsWith("tvz-") ? "tv" : "anime");
+  const routeFor = (item: typeof favorites[number]) => kindFor(item) === "movie" ? `/movie/${item.id}` : kindFor(item) === "tv" ? `/tv/${item.id}` : `/anime/${item.id}`;
 
   return (
     <Layout>
@@ -32,7 +33,7 @@ export const Favorites = () => {
                 <article key={(item.type || "anime") + item.id} className="ninety-catalog-card relative">
                   <Link to={routeFor(item)} className="ninety-catalog-poster">
                     {item.image ? <img src={item.image} alt={item.title} loading="lazy" /> : <div className="w-full aspect-[2/3] bg-muted grid place-items-center"><Play/></div>}
-                    <span className="ninety-catalog-label">{item.type === "movie" ? "FILM" : item.type === "tv" ? "SERIES" : "ANIME"}</span>
+                    <span className="ninety-catalog-label">{kindFor(item) === "movie" ? "FILM" : kindFor(item) === "tv" ? "SERIES" : "ANIME"}</span>
                   </Link>
                   <button type="button" className="ninety-catalog-fav saved" aria-label={`Remove ${item.title} from My List`} onClick={() => removeFavorite(item.id)}><Heart size={16} fill="currentColor"/></button>
                   <div className="ninety-catalog-info">
