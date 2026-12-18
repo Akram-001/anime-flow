@@ -46,6 +46,7 @@ const App = () => (
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/anime/:id" element={<AnimeDetails />} />
                 <Route path="/movie/:id" element={<MovieDetails />} />
+                <Route path="/tv/:id" element={<MovieDetails />} />
                 <Route path="/anime/:animeId/watch/:episodeId" element={<Watch />} />
                 <Route path="/payment" element={<Payment />} />
                 <Route path="/account-settings" element={<AccountSettings />} />
