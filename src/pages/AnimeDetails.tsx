@@ -162,8 +162,8 @@ export const AnimeDetails = () => {
     return () => { active = false; };
   }, [id]);
 
-  if (loading) return <p className="text-center mt-10">⏳ جاري تحميل التفاصيل...</p>;
-  if (!anime) return <p className="text-center mt-10 text-red-500">⚠️ الأنمي غير موجود</p>;
+  if (loading) return <p className="text-center mt-10">Loading anime details…</p>;
+  if (!anime) return <p className="text-center mt-10 text-red-500">Anime not found.</p>;
 
   const goToFirstEpisode = () => {
     if (!id || episodes.length === 0) return;
@@ -238,7 +238,7 @@ export const AnimeDetails = () => {
                 <Button
                   variant={favorite ? "default" : "outline"}
                   size="lg"
-                  onClick={() => toggleFavorite({ id: String(anime.id), title: anime.title, image: anime.image, rating: anime.rating ?? 0, genre: anime.genres?.[0] ?? "Unknown", year: anime.year ?? 0, episodes: anime.episodes ?? episodes.length })}
+                  onClick={() => toggleFavorite({ id: String(anime.id), title: anime.title, image: anime.image, rating: anime.rating ?? 0, genre: anime.genres?.[0] ?? "Unknown", year: anime.year ?? 0, episodes: anime.episodes ?? episodes.length, type: "anime" })}
                 >
                   <Heart className={`w-5 h-5 mr-2 ${favorite ? "fill-current" : ""}`} />
                   {favorite ? "Favorited" : "Add to Favorites"}
@@ -282,7 +282,7 @@ export const AnimeDetails = () => {
                       </div>
                     ))
                   ) : (
-                    <p className="text-muted-foreground">🚫 لا توجد حلقات مضافة بعد</p>
+                    <p className="text-muted-foreground">No episodes have been added yet.</p>
                   )}
                 </div>
               </Card>
