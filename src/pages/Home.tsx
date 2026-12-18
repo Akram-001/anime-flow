@@ -154,6 +154,26 @@ export const Home = () => {
         }
       } catch (error) {
         console.error("Error fetching animes:", error);
+        try {
+          const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+          if (response.ok) {
+            const payload = await response.json();
+            const popular = Array.isArray(payload.data) ? payload.data : [];
+            setAnimes(popular.map((item: any) => ({
+              id: String(item.mal_id),
+              title: item.title || item.title_english || "Untitled anime",
+              image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+              rating: item.score ?? 0,
+              genre: item.genres?.[0]?.name || "Unknown",
+              episodes: item.episodes ?? 0,
+              year: item.year ?? 0,
+              isTrending: true,
+              isNew: false,
+            })).filter((item: Anime) => item.image && item.title));
+          }
+        } catch (fallbackError) {
+          console.error("Anime API fallback failed:", fallbackError);
+        }
       } finally {
         setLoading(false);
       }
@@ -196,7 +216,7 @@ export const Home = () => {
           />
 
           <AnimeSection
-            title="Continue Watching"
+            title="Recently Added"
             icon={<Clock className="w-8 h-8 text-secondary" />}
             anime={allAnime.slice(0, 4)}
             loading={loading}
