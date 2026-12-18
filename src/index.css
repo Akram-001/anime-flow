@@ -507,3 +507,166 @@ main .bg-card { background:#111114; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* ================= 97MOVIE — cinematic glass design system ================= */
+:root {
+  --background: 225 16% 5%;
+  --foreground: 0 0% 97%;
+  --primary: 354 91% 56%;
+  --primary-foreground: 0 0% 100%;
+  --card: 225 13% 9%;
+  --card-foreground: 0 0% 97%;
+  --popover: 225 14% 8%;
+  --popover-foreground: 0 0% 97%;
+  --secondary: 225 12% 15%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 225 10% 14%;
+  --muted-foreground: 220 8% 66%;
+  --accent: 354 90% 54%;
+  --accent-foreground: 0 0% 100%;
+  --border: 0 0% 100% / 10%;
+  --input: 0 0% 100% / 10%;
+  --ring: 354 91% 56%;
+  --radius: 18px;
+  --gradient-primary: linear-gradient(135deg,#ff394f,#a90f2b);
+  --gradient-hero: linear-gradient(180deg,#121318 0%,#08090d 100%);
+  --shadow-float: 0 18px 55px rgba(255,35,65,.2);
+}
+html,body,#root { min-height:100%; background:#08090d; }
+body { color:#f7f7f8; font-family:'Sora',Inter,system-ui,sans-serif; }
+.af-header.ninety-header { background:rgba(9,10,14,.68); border-bottom:1px solid rgba(255,255,255,.065); backdrop-filter:blur(26px) saturate(165%); -webkit-backdrop-filter:blur(26px) saturate(165%); }
+.ninety-header .af-header-inner { min-height:78px; }
+.ninety-wordmark { display:flex; align-items:center; gap:10px; text-decoration:none; color:white; }
+.ninety-logo-symbol { width:42px;height:42px;position:relative;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#ff4057,#a60c2a);box-shadow:0 8px 28px rgba(255,40,70,.32);overflow:hidden; }
+.ninety-logo-symbol b { font-size:18px;letter-spacing:-2px;font-weight:900;z-index:1; }
+.ninety-logo-symbol i { position:absolute;width:35px;height:35px;border:1px solid rgba(255,255,255,.34);border-radius:50%;transform:translate(12px,-12px); }
+.ninety-logo-type { font-size:17px;font-weight:900;letter-spacing:.08em; }
+.ninety-logo-type span { color:#ff5267;margin-left:2px; }
+.ninety-header .af-nav-link { border-radius:13px; }
+.ninety-header .af-nav-link.active { color:#fff;background:rgba(255,52,82,.12);box-shadow:inset 0 0 0 1px rgba(255,52,82,.15); }
+.ninety-header .af-nav-link.active svg { color:#ff5267; }
+.ninety-header .af-vip-link { background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.12);box-shadow:none;backdrop-filter:blur(18px); }
+.ninety-home { min-height:100vh;background:#08090d;color:#f7f7f8;overflow:hidden; }
+.ninety-hero { min-height:660px;height:min(83vh,820px);position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 72% 25%,rgba(167,25,52,.26),transparent 42%),#0b0c11; }
+.ninety-hero-backdrop { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;z-index:-3;opacity:.53;filter:saturate(.82);transform:scale(1.035);animation:ninetySlowZoom 22s ease-in-out infinite alternate; }
+.ninety-hero-overlay { position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#08090d 0%,rgba(8,9,13,.94) 24%,rgba(8,9,13,.62) 58%,rgba(8,9,13,.22) 100%),linear-gradient(0deg,#08090d 0%,transparent 45%,rgba(8,9,13,.24) 100%); }
+.ninety-hero-content { width:min(100% - 64px,1320px);margin:52px auto 0;position:relative;z-index:2;max-width:1320px; }
+.ninety-eyebrow,.ninety-kicker { display:flex;align-items:center;gap:9px;color:#ff7182;font-size:10px;font-weight:800;letter-spacing:.22em; }
+.ninety-live-dot { width:7px;height:7px;border-radius:50%;background:#ff4057;box-shadow:0 0 13px #ff4057;animation:ninetyBlink 1.8s infinite; }
+.ninety-brand-lockup { display:flex;align-items:baseline;gap:9px;margin:24px 0 12px;letter-spacing:-.07em; }
+.ninety-brand-number { font-size:clamp(48px,7vw,82px);font-weight:900;line-height:.9;background:linear-gradient(145deg,#fff 10%,#ff8a9a 65%,#f12c4d);-webkit-background-clip:text;background-clip:text;color:transparent; }
+.ninety-brand-word { font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:.13em;color:#fff; }
+.ninety-hero h1 { font-size:clamp(44px,6.2vw,78px);line-height:1.02;letter-spacing:-.065em;font-weight:800;max-width:650px;margin:0; }
+.ninety-hero h1 em { font-style:normal;color:#ff6578; }
+.ninety-hero-content>p { max-width:490px;color:#b9b9c3;font-size:15px;line-height:1.9;margin:22px 0 27px; }
+.ninety-hero-actions { display:flex;flex-wrap:wrap;gap:12px; }
+.ninety-primary-button { height:48px!important;padding:0 22px!important;border-radius:14px!important;background:linear-gradient(135deg,#ff425d,#b81435)!important;color:white!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 32px rgba(239,34,69,.24)!important;gap:9px; }
+.ninety-primary-button:hover { transform:translateY(-2px);box-shadow:0 16px 38px rgba(239,34,69,.34)!important; }
+.ninety-glass-button { height:48px!important;padding:0 20px!important;border-radius:14px!important;background:rgba(255,255,255,.075)!important;color:white!important;border:1px solid rgba(255,255,255,.17)!important;backdrop-filter:blur(22px); }
+.ninety-glass-button:hover { background:rgba(255,255,255,.13)!important; }
+.ninety-hero-stats { display:flex;align-items:center;gap:16px;margin-top:30px;color:#a9a9b3;font-size:11px;font-weight:600; }
+.ninety-hero-stats span { display:flex;align-items:center;gap:7px; }
+.ninety-hero-stats svg { color:#ff6578; }
+.ninety-hero-stats i { height:14px;width:1px;background:rgba(255,255,255,.18); }
+.ninety-featured-card { position:absolute;right:max(5vw,36px);bottom:105px;z-index:3;display:flex;flex-direction:column;gap:7px;width:210px;padding:17px 18px;border-radius:19px;border:1px solid rgba(255,255,255,.17);background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045));backdrop-filter:blur(24px) saturate(150%);box-shadow:0 18px 55px rgba(0,0,0,.22); }
+.ninety-featured-card span { font-size:9px;letter-spacing:.18em;color:#ff8290;font-weight:800; }
+.ninety-featured-card strong { font-size:15px;line-height:1.35; }
+.ninety-featured-card small { color:#aaaab5;font-size:11px; }
+.ninety-hero-bottom-fade { position:absolute;inset:auto 0 0;height:140px;background:linear-gradient(0deg,#08090d,transparent);z-index:1;pointer-events:none; }
+.ninety-content { width:min(100% - 64px,1320px);margin:0 auto;padding:28px 0 130px;position:relative;z-index:2; }
+.ninety-welcome-row { display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 30px; }
+.ninety-welcome-row h2 { font-size:clamp(26px,3vw,38px);letter-spacing:-.055em;font-weight:800;margin:8px 0 7px; }
+.ninety-welcome-row h2 span { color:#ff6074; }
+.ninety-welcome-row p { color:#999aa5;font-size:13px;margin:0; }
+.ninety-search-pill { display:flex;align-items:center;gap:10px;padding:13px 15px;min-width:255px;border-radius:15px;color:#bfc0c8;text-decoration:none;font-size:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(20px); }
+.ninety-search-pill svg { color:#ff6074; }
+.ninety-search-pill kbd { margin-left:auto;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.08);font-size:10px; }
+.ninety-filter-tabs { display:flex;gap:8px;overflow:auto;padding:5px 0 22px;border-bottom:1px solid rgba(255,255,255,.07); }
+.ninety-filter-tabs button { flex:none;display:flex;align-items:center;gap:9px;padding:10px 15px;border-radius:12px;border:1px solid transparent;background:transparent;color:#999aa5;font-size:12px;font-weight:700;cursor:pointer; }
+.ninety-filter-tabs button span { font-size:10px;color:#777985; }
+.ninety-filter-tabs button.active { color:white;background:rgba(255,61,87,.13);border-color:rgba(255,61,87,.22); }
+.ninety-filter-tabs button.active span { color:#ff7d8e; }
+.ninety-shelf { padding:30px 0 12px; }
+.ninety-shelf-heading { display:flex;align-items:center;justify-content:space-between;margin-bottom:17px; }
+.ninety-shelf-title { display:flex;align-items:center;gap:12px; }
+.ninety-shelf-icon { width:40px;height:40px;display:grid;place-items:center;border-radius:13px;color:#ff687b;background:rgba(255,60,84,.1);border:1px solid rgba(255,60,84,.13); }
+.ninety-shelf-title h2 { font-size:19px;font-weight:800;letter-spacing:-.035em;margin:0; }
+.ninety-shelf-title p { font-size:11px;color:#858691;margin:4px 0 0; }
+.ninety-see-all { display:flex;align-items:center;gap:6px;color:#ff7788;text-decoration:none;font-size:11px;font-weight:700; }
+.ninety-poster-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px; }
+.ninety-poster { min-width:0;text-decoration:none;color:white; }
+.ninety-poster-image { position:relative;aspect-ratio:2/2.75;overflow:hidden;border-radius:17px;background:#171820;border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 30px rgba(0,0,0,.19);isolation:isolate; }
+.ninety-poster-image>img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1),filter .4s; }
+.ninety-poster:hover .ninety-poster-image>img { transform:scale(1.07);filter:saturate(1.12); }
+.ninety-poster-image:after { content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.11);pointer-events:none;z-index:5; }
+.ninety-poster-shade { position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 35%,rgba(0,0,0,.9));z-index:1; }
+.ninety-poster-type { position:absolute;top:11px;left:11px;z-index:2;padding:5px 8px;border-radius:7px;background:rgba(8,9,13,.6);border:1px solid rgba(255,255,255,.17);backdrop-filter:blur(15px);font-size:8px;letter-spacing:.12em;font-weight:800; }
+.ninety-poster-play { position:absolute;top:50%;left:50%;transform:translate(-50%,-40%) scale(.8);width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:white;background:rgba(255,54,82,.88);border:1px solid rgba(255,255,255,.45);box-shadow:0 7px 25px rgba(255,30,70,.35);opacity:0;transition:.3s;z-index:3;backdrop-filter:blur(12px); }
+.ninety-poster:hover .ninety-poster-play { opacity:1;transform:translate(-50%,-50%) scale(1); }
+.ninety-poster-meta { position:absolute;bottom:0;left:0;right:0;padding:35px 13px 13px;z-index:2; }
+.ninety-poster-rating { display:flex;align-items:center;gap:5px;color:#ffcc72;font-size:10px;font-weight:800;margin-bottom:7px; }
+.ninety-poster-meta h3 { font-size:13px;font-weight:800;line-height:1.35;margin:0 0 5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+.ninety-poster-meta p { font-size:10px;color:#c1c1ca;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.ninety-loading-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;padding-top:25px; }
+.ninety-skeleton { aspect-ratio:2/2.75;border-radius:17px;background:linear-gradient(100deg,#15161c 20%,#22232b 40%,#15161c 60%);background-size:200% 100%;animation:ninetyShimmer 1.5s infinite; }
+.ninety-empty { text-align:center;padding:70px 20px;color:#999aa5;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:rgba(255,255,255,.035);backdrop-filter:blur(20px); }
+.ninety-empty svg { color:#ff6377;margin:0 auto 15px; }
+.ninety-empty h3 { color:white;font-size:20px;margin:0 0 8px; }
+.ninety-empty p { max-width:460px;margin:0 auto 20px;font-size:12px;line-height:1.8; }
+.ninety-empty code { color:#ff8795; }
+@keyframes ninetySlowZoom { from{transform:scale(1.02)}to{transform:scale(1.09)} }
+@keyframes ninetyBlink { 50%{opacity:.4;box-shadow:0 0 3px #ff4057} }
+@keyframes ninetyShimmer { to{background-position:-200% 0} }
+/* Liquid glass utility for all internal pages */
+.glass,.auth-card,.ninety-glass { background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.13)!important;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:0 18px 48px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08); }
+main .container { max-width:1320px; }
+main h1,main h2,main h3 { letter-spacing:-.04em; }
+main input,main textarea,main select { background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.13)!important;color:#fff!important; }
+main [role="tablist"] { background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px); }
+main .rounded-2xl,main .rounded-3xl { border-color:rgba(255,255,255,.1); }
+@media(max-width:900px) {
+ .ninety-poster-grid,.ninety-loading-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .ninety-hero { min-height:610px;height:74vh; }
+ .ninety-featured-card { right:32px;bottom:75px;width:180px; }
+}
+@media(max-width:767px) {
+ .ninety-header .af-header-inner { min-height:64px;width:calc(100% - 28px); }
+ .ninety-logo-symbol { width:36px;height:36px;border-radius:12px; }
+ .ninety-logo-type { font-size:15px; }
+ .ninety-header .af-desktop-nav,.ninety-header .af-vip-link,.ninety-header .af-avatar-link { display:none; }
+ .ninety-header .af-mobile-menu { display:inline-flex!important;color:#fff!important; }
+ .ninety-header .af-mobile-drawer { background:rgba(9,10,14,.96);backdrop-filter:blur(25px); }
+ .ninety-hero { min-height:690px;height:82svh;max-height:820px;align-items:flex-end;padding-bottom:120px; }
+ .ninety-hero-backdrop { object-position:62% center; }
+ .ninety-hero-overlay { background:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.82) 42%,rgba(8,9,13,.24) 100%),linear-gradient(90deg,rgba(8,9,13,.5),transparent); }
+ .ninety-hero-content { width:calc(100% - 38px);margin:0 auto 0; }
+ .ninety-brand-lockup { margin:18px 0 10px; }
+ .ninety-brand-number { font-size:58px; }
+ .ninety-brand-word { font-size:25px; }
+ .ninety-hero h1 { font-size:clamp(42px,12vw,58px); }
+ .ninety-hero-content>p { font-size:13px;line-height:1.75;max-width:360px;margin:15px 0 20px; }
+ .ninety-hero-stats { gap:10px;flex-wrap:wrap;margin-top:21px;font-size:10px; }
+ .ninety-featured-card { display:none; }
+ .ninety-content { width:calc(100% - 34px);padding:25px 0 120px; }
+ .ninety-welcome-row { align-items:flex-start;flex-direction:column;margin-bottom:18px; }
+ .ninety-welcome-row h2 { font-size:28px; }
+ .ninety-search-pill { width:100%;min-width:0; }
+ .ninety-shelf { padding:24px 0 7px; }
+ .ninety-shelf-title h2 { font-size:16px; }
+ .ninety-shelf-title p { font-size:10px; }
+ .ninety-shelf-icon { width:36px;height:36px; }
+ .ninety-poster-grid,.ninety-loading-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+ .ninety-poster-image { border-radius:14px; }
+ .ninety-poster-meta { padding:30px 10px 10px; }
+ .ninety-poster-meta h3 { font-size:11px; }
+ .ninety-poster-meta p { font-size:9px; }
+ .ninety-poster-type { top:8px;left:8px;font-size:7px; }
+ main { padding-top:64px!important;padding-bottom:105px!important; }
+ main .container { width:calc(100% - 30px);padding-left:0;padding-right:0; }
+ .auth-screen { padding:20px 14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .ninety-hero-backdrop,.ninety-live-dot,.ninety-skeleton { animation:none!important; }
+ .ninety-poster-image>img,.ninety-poster-play { transition:none!important; }
+}
