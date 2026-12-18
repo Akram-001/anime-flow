@@ -7,7 +7,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -48,7 +48,7 @@ export default function Signup() {
       });
 
       toast.success("Account created! You can now log in.");
-      navigate("/login");
+      navigate("/");
     } catch (err: any) {
       toast.error(err.message || "Registration failed");
     } finally {
@@ -64,18 +64,18 @@ export default function Signup() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      await setDoc(
-        doc(db, "users", user.uid),
-        {
+      const userRef = doc(db, "users", user.uid);
+      const existingUser = await getDoc(userRef);
+      if (!existingUser.exists()) {
+        await setDoc(userRef, {
           uid: user.uid,
-          name: user.displayName,
-          email: user.email,
+          name: user.displayName || "",
+          email: user.email || "",
           role: "user",
           banned: false,
           createdAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+        });
+      }
 
       toast.success("Signed up with Google! You can now log in.");
       navigate("/login");
