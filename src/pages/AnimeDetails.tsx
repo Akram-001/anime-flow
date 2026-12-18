@@ -46,116 +46,119 @@ export const AnimeDetails = () => {
 
   useEffect(() => {
     let active = true;
-    const fetchAnime = async () => {
-      if (!id) {
-        setLoading(false);
-        return;
-      }
-
+    const withTimeout = async <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        // Firestore is optional: a read/permission error must not block AniList.
-        let localAnime: Anime | null = null;
+        return await Promise.race([
+          promise,
+          new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out")), ms); })
+        ]);
+      } finally { if (timer) clearTimeout(timer); }
+    };
+    const fetchJson = async (url: string, init?: RequestInit) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch(url, { ...init, signal: controller.signal });
+        if (!response.ok) throw new Error("Request failed: " + response.status);
+        return await response.json();
+      } finally { clearTimeout(timer); }
+    };
+    const load = async () => {
+      setLoading(true);
+      setAnime(null);
+      setEpisodes([]);
+      if (!id) { if (active) setLoading(false); return; }
+      const cleanId = String(id).trim();
+      let mapped: Anime | null = null;
+      try {
+        // A slow or unavailable Firestore must never block public anime metadata.
         try {
-          const docSnap = await getDoc(doc(db, "animes", id));
-          if (docSnap.exists()) {
-            const data = docSnap.data() as any;
-            localAnime = {
-              id: docSnap.id,
-              title: data.title || data.name || data.title_english || "Untitled anime",
-              description: data.description || data.synopsis || "No synopsis available.",
-              image: data.image || data.poster || data.posterUrl || data.cover || "",
-              banner: data.banner || data.backdrop || undefined,
-              rating: Number(data.rating ?? data.score ?? 0) || undefined,
-              year: Number(data.year || data.releaseYear || 0) || undefined,
-              status: data.status,
-              episodes: Number(data.episodes || 0) || undefined,
-              duration: data.duration,
-              studio: data.studio,
-              genres: Array.isArray(data.genres) ? data.genres.map((g: any) => typeof g === "string" ? g : g.name).filter(Boolean) : [],
-              season: data.season,
-              aired: data.aired,
+          const snap = await withTimeout(getDoc(doc(db, "animes", cleanId)), 3500, "Firestore lookup");
+          if (snap.exists()) {
+            const d = snap.data() as any;
+            mapped = {
+              id: snap.id, title: d.title || d.name || d.title_english || "Untitled anime",
+              description: d.description || d.synopsis || "No synopsis available.",
+              image: d.image || d.poster || d.posterUrl || d.cover || "",
+              banner: d.banner || d.backdrop || undefined,
+              rating: Number(d.rating ?? d.score ?? 0) || undefined,
+              year: Number(d.year || d.releaseYear || 0) || undefined,
+              status: d.status, episodes: Number(d.episodes || 0) || undefined,
+              duration: d.duration, studio: d.studio,
+              genres: Array.isArray(d.genres) ? d.genres.map((g: any) => typeof g === "string" ? g : g?.name).filter(Boolean) : [],
+              season: d.season, aired: d.aired
             };
           }
-        } catch (firestoreError) {
-          console.warn("Firestore anime lookup failed; trying AniList:", firestoreError);
-        }
+        } catch (e) { console.warn("Firestore lookup skipped:", e); }
 
-        if (localAnime) {
-          if (active) setAnime(localAnime);
-        } else {
-          const anilistId = Number(id);
+        if (!mapped) {
+          const numericId = Number(cleanId.replace(/^(anilist-|mal-)/i, ""));
           let item: any = null;
-          if (Number.isInteger(anilistId) && anilistId > 0) {
+          const isNumeric = Number.isSafeInteger(numericId) && numericId > 0;
+          const isMalId = /^mal-/i.test(cleanId);
+          if (isNumeric && !isMalId) {
             try {
-              const response = await fetch("https://graphql.anilist.co", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              const payload = await fetchJson("https://graphql.anilist.co", {
+                method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({
-                  query: `query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }`,
-                  variables: { id: anilistId }
+                  query: "query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }",
+                  variables: { id: numericId }
                 })
               });
-              if (response.ok) {
-                const payload = await response.json();
-                item = payload.data?.Media || null;
-              }
-            } catch (anilistError) { console.warn("AniList lookup failed; trying Jikan:", anilistError); }
+              item = payload?.data?.Media || null;
+            } catch (e) { console.warn("AniList unavailable; using Jikan:", e); }
           }
           if (!item) {
-            const jikanUrl = Number.isInteger(anilistId) && anilistId > 0
-              ? `https://api.jikan.moe/v4/anime/${anilistId}/full`
-              : `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(decodeURIComponent(id).replace(/[-_]/g, " "))}&limit=1`;
-            const jikanResponse = await fetch(jikanUrl);
-            if (!jikanResponse.ok) throw new Error(`Anime lookup failed (AniList/Jikan: ${jikanResponse.status})`);
-            const jikanPayload = await jikanResponse.json();
-            const j = jikanPayload.data?.mal_id ? jikanPayload.data : jikanPayload.data?.[0];
-            if (!j) throw new Error("Anime was not found in AniList or Jikan");
+            const queryText = decodeURIComponent(cleanId.replace(/^(anilist-|mal-)/i, "")).replace(/[-_]/g, " ");
+            const jikanUrl = isNumeric
+              ? "https://api.jikan.moe/v4/anime/" + numericId + "/full"
+              : "https://api.jikan.moe/v4/anime?q=" + encodeURIComponent(queryText) + "&limit=1";
+            const payload = await fetchJson(jikanUrl);
+            const j = payload?.data?.mal_id ? payload.data : payload?.data?.[0];
+            if (!j) throw new Error("Anime was not found in AniList or Jikan.");
             item = {
               id: j.mal_id, title: { english: j.title_english, romaji: j.title },
               description: j.synopsis, coverImage: { extraLarge: j.images?.jpg?.large_image_url, large: j.images?.jpg?.image_url },
               bannerImage: "", averageScore: j.score ? j.score * 10 : 0, status: j.status,
               episodes: j.episodes, durationPerEpisode: Number(String(j.duration || "").match(/(\\d+)/)?.[1]) || null,
-              genres: (j.genres || []).map((g:any)=>g.name), seasonYear: j.year || j.aired?.prop?.from?.year,
-              startDate: { year: j.aired?.prop?.from?.year }, studios: { nodes: (j.studios || []).map((s:any)=>({name:s.name})) }
+              genres: (j.genres || []).map((g: any) => g.name), seasonYear: j.year || j.aired?.prop?.from?.year,
+              startDate: { year: j.aired?.prop?.from?.year }, studios: { nodes: (j.studios || []).map((s: any) => ({ name: s.name })) }
             };
           }
-          const mapped: Anime = {
-            id: String(item.id),
-            title: item.title?.english || item.title?.romaji || "Untitled anime",
-            description: (item.description || "No synopsis available.").replace(/<[^>]*>/g, ""),
+          mapped = {
+            id: String(item.id), title: item.title?.english || item.title?.romaji || "Untitled anime",
+            description: String(item.description || "No synopsis available.").replace(/<[^>]*>/g, ""),
             image: item.coverImage?.extraLarge || item.coverImage?.large || "",
             banner: item.bannerImage || item.coverImage?.extraLarge || "",
             rating: item.averageScore ? Number(item.averageScore) / 10 : undefined,
             year: item.seasonYear || item.startDate?.year || undefined,
-            status: item.status || undefined,
-            episodes: item.episodes ?? undefined,
+            status: item.status || undefined, episodes: item.episodes ?? undefined,
             duration: item.durationPerEpisode ? item.durationPerEpisode + " min" : undefined,
             studio: item.studios?.nodes?.[0]?.name || undefined,
             genres: Array.isArray(item.genres) ? item.genres : [],
             season: item.seasonYear ? String(item.seasonYear) : undefined,
-            aired: item.startDate?.year ? String(item.startDate.year) : undefined,
+            aired: item.startDate?.year ? String(item.startDate.year) : undefined
           };
-          if (active) setAnime(mapped);
         }
-
-        // Episodes are stored locally; failure here should not hide anime details.
-        try {
-          const epsSnap = await getDocs(collection(db, "animes", id, "episodes"));
-          const epsList: Episode[] = epsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
-          epsList.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
-          if (active) setEpisodes(epsList);
-        } catch (episodesError) {
-          console.warn("Could not load local episodes:", episodesError);
-        }
-      } catch (error) {
-        console.error("Anime details loading failed:", error);
+        if (active && mapped) setAnime(mapped);
+      } catch (e) {
+        console.error("Anime metadata failed:", e);
         if (active) setAnime(null);
       } finally {
+        // Episode lookup is deliberately independent and cannot hold the page in loading state.
         if (active) setLoading(false);
       }
+      if (active) {
+        try {
+          const snap = await withTimeout(getDocs(collection(db, "animes", cleanId, "episodes")), 3500, "Episode lookup");
+          const list: Episode[] = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+          list.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+          if (active) setEpisodes(list);
+        } catch (e) { console.warn("Episode list unavailable:", e); }
+      }
     };
-
-    void fetchAnime();
+    void load();
     return () => { active = false; };
   }, [id]);
 
