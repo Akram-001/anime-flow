@@ -73,9 +73,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     toast.success("You have logged out.");
   };
 
-  // Prevent white screen until Firebase loaded
-  if (loading) return null;
-
   return (
     <AuthContext.Provider value={{ user, logout, loading }}>
       {children}
