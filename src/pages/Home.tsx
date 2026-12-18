@@ -83,10 +83,6 @@ export const Home = () => {
     };
     const loadLocal = async (name: string, type: "anime" | "movie") => {
       try {
-        const snap = await timedFetch("/api/catalog?collection=" + name, undefined, 6500);
-        if (Array.isArray(snap.items)) return snap.items.map((x: any) => normalize(String(x.id), x, type)).filter(Boolean) as CatalogItem[];
-      } catch { /* use Firestore below */ }
-      try {
         const snap = await Promise.race([
           getDocs(query(collection(db, name === "anime" ? "animes" : "movies"), limit(60))),
           new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Firestore timeout")), 6500))
