@@ -33,21 +33,21 @@ export default function UsersTable() {
 
   return (
     <div className="p-6">
-      <h2 className="text-xl font-bold mb-4">إدارة المستخدمين</h2>
+      <h2 className="text-xl font-bold mb-4">User Management</h2>
       <table className="w-full border">
         <thead className="bg-gray-800 text-white">
           <tr>
-            <th>الاسم</th>
-            <th>البريد</th>
-            <th>الرتبة</th>
-            <th>الحالة</th>
-            <th>خيارات</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           {users.map((u) => (
             <tr key={u.id} className="text-center border-t">
-              <td>{u.name || "غير معروف"}</td>
+              <td>{u.name || "Unknown"}</td>
               <td>{u.email}</td>
               <td>
                 <select
@@ -64,9 +64,9 @@ export default function UsersTable() {
               </td>
               <td>{u.status || "active"}</td>
               <td className="space-x-2">
-                <Button onClick={() => handleBan(u.id)}>باند</Button>
-                <Button variant="destructive" onClick={() => handleDelete(u.id)}>حذف</Button>
-                <Button variant="outline">عرض</Button>
+                <Button onClick={() => handleBan(u.id)}>Ban</Button>
+                <Button variant="destructive" onClick={() => handleDelete(u.id)}>Delete</Button>
+                <Button variant="outline">View</Button>
               </td>
             </tr>
           ))}
