@@ -130,7 +130,28 @@ export const Home = () => {
           }
         });
 
-        setAnimes(list);
+        if (list.length === 0) {
+          const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+          if (response.ok) {
+            const payload = await response.json();
+            const popular = Array.isArray(payload.data) ? payload.data : [];
+            setAnimes(popular.map((item: any) => ({
+              id: String(item.mal_id),
+              title: item.title || item.title_english || "Untitled anime",
+              image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+              rating: item.score ?? 0,
+              genre: item.genres?.[0]?.name || "Unknown",
+              episodes: item.episodes ?? 0,
+              year: item.year ?? 0,
+              isTrending: true,
+              isNew: false,
+            })).filter((item: Anime) => item.image && item.title));
+          } else {
+            setAnimes(list);
+          }
+        } else {
+          setAnimes(list);
+        }
       } catch (error) {
         console.error("Error fetching animes:", error);
       } finally {
@@ -180,6 +201,13 @@ export const Home = () => {
             anime={allAnime.slice(0, 4)}
             loading={loading}
           />
+
+          {!loading && validAnimes.length === 0 && (
+            <div className="container mx-auto px-6 py-16 text-center">
+              <h2 className="text-xl font-semibold mb-2">No anime available right now</h2>
+              <p className="text-muted-foreground">The catalogue could not be loaded. Please try again shortly.</p>
+            </div>
+          )}
 
           <AnimeSection
             title="All Anime"
