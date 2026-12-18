@@ -120,6 +120,21 @@ export const Home = () => {
             if (remoteMovies.length) movieList = remoteMovies;
           }
         } catch (error) { console.warn("TMDB movie catalogue unavailable", error); }
+        if (!movieList.length) {
+          try {
+            const response = await fetch("https://v3-cinemeta.strem.io/catalog/movie/top.json");
+            if (response.ok) {
+              const payload = await response.json();
+              movieList = (payload.metas || []).map((item: any) => ({
+                id: "cm-" + item.id, title: item.name || "Untitled movie",
+                image: item.poster || "", banner: item.background || item.poster || "",
+                description: item.description || "", rating: Number(item.imdbRating || 0),
+                year: Number(String(item.releaseInfo || "").slice(0, 4)) || 0,
+                genre: item.genres?.[0] || "Movie", type: "movie" as const
+              })).filter((item: CatalogItem) => item.image);
+            }
+          } catch (fallbackError) { console.warn("Cinemeta movie catalogue fallback unavailable", fallbackError); }
+        }
         if (!animeList.length) {
           try {
             const response = await fetch("https://graphql.anilist.co", {
