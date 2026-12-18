@@ -13,6 +13,7 @@ const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const AnimeDetails = lazy(() => import("./pages/AnimeDetails").then((m) => ({ default: m.AnimeDetails })));
+const MovieDetails = lazy(() => import("./pages/MovieDetails"));
 const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch })));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -43,6 +44,7 @@ const App = () => (
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/anime/:id" element={<AnimeDetails />} />
+                <Route path="/movie/:id" element={<MovieDetails />} />
                 <Route path="/anime/:animeId/watch/:episodeId" element={<Watch />} />
                 <Route path="/payment" element={<Payment />} />
                 <Route path="/account-settings" element={<AccountSettings />} />
