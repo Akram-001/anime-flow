@@ -147,7 +147,18 @@ export const Watch = () => {
               const video = event.currentTarget;
               if (video.duration) setProgress([(video.currentTime / video.duration) * 100]);
             }}
-            onEnded={() => setIsPlaying(false)}
+            onEnded={() => {
+              setIsPlaying(false);
+              try {
+                const saved = JSON.parse(localStorage.getItem("animeFlow.watchHistory") || "[]");
+                const history = Array.isArray(saved) ? saved : [];
+                if (episodeId && !history.includes(episodeId)) {
+                  localStorage.setItem("animeFlow.watchHistory", JSON.stringify([...history, episodeId]));
+                }
+              } catch (historyError) {
+                console.error("Unable to save watch history:", historyError);
+              }
+            }}
             onError={() => setError("فشل تحميل مصدر الفيديو. تحقق من الرابط أو صيغة الملف وإعدادات CORS.")}
           >
             {episode.subtitleUrl && (
