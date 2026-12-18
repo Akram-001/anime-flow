@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { Link } from "react-router-dom";
 import { EditProfileModal } from "@/components/EditProfileModal";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -18,6 +19,17 @@ export const Profile = () => {
   const { user, logout } = useAuth();
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [watchedCount, setWatchedCount] = useState(0);
+  const { favorites } = useFavorites();
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("animeFlow.watchHistory") || "[]");
+      setWatchedCount(Array.isArray(saved) ? saved.length : 0);
+    } catch {
+      setWatchedCount(0);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchUserRole = async () => {
@@ -54,7 +66,7 @@ export const Profile = () => {
   }
 
   // أي رتبة لها صلاحية وصول للداشبورد
-  const hasDashboardAccess = ["owner", "founder", "admin"].includes(role || "");
+  const hasDashboardAccess = ["owner", "founder", "admin", "moderator"].includes(role || "");
 
   return (
     <Layout>
@@ -96,11 +108,11 @@ export const Profile = () => {
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
             <Card className="glass border-primary/20 p-6 text-center">
-              <h3 className="text-2xl font-bold text-primary mb-2">0</h3>
+              <h3 className="text-2xl font-bold text-primary mb-2">{loading ? "…" : watchedCount}</h3>
               <p className="text-muted-foreground">Episodes Watched</p>
             </Card>
             <Card className="glass border-primary/20 p-6 text-center">
-              <h3 className="text-2xl font-bold text-primary mb-2">0</h3>
+              <h3 className="text-2xl font-bold text-primary mb-2">{favorites.length}</h3>
               <p className="text-muted-foreground">Favorite Anime</p>
             </Card>
           </div>
