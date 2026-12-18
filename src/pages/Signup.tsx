@@ -77,8 +77,8 @@ export default function Signup() {
         });
       }
 
-      toast.success("Signed up with Google! You can now log in.");
-      navigate("/login");
+      toast.success("Signed in with Google.");
+      navigate("/profile");
     } catch (err: any) {
       toast.error(err.message || "Google sign-up failed");
     } finally {
