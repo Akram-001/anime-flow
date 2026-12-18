@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
 import {
   signInWithEmailAndPassword,
@@ -11,7 +12,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Mail, Lock, Eye, EyeOff, Play } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Play, Sparkles, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Login() {
@@ -74,18 +75,18 @@ export default function Login() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (!userDoc.exists()) {
-        await setDoc(doc(db, "users", user.uid), {
-          uid: user.uid,
-          name: user.displayName || "",
-          email: user.email || "",
-          role: "user",
-          banned: false,
-          createdAt: serverTimestamp(),
+      let data: any = { banned: false };
+      try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) data = userDoc.data();
+        else await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid, name: user.displayName || "", email: user.email || "",
+          role: "user", banned: false, createdAt: serverTimestamp(),
         });
+      } catch (profileError) {
+        console.error("Google auth succeeded but profile sync failed:", profileError);
+        toast.warning("Signed in, but your profile could not sync. Some account features may be limited.");
       }
-      const data = userDoc.exists() ? userDoc.data() : { banned: false };
 
       if (data?.banned) {
         await signOut(auth);
@@ -106,7 +107,16 @@ export default function Login() {
     } catch (err: any) {
       console.error("Google sign-in failed:", err);
       const code = err?.code || "";
-      toast.error(code === "auth/unauthorized-domain" ? "This website domain is not authorized in Firebase Authentication." : code === "auth/operation-not-allowed" ? "Google sign-in is disabled in Firebase Authentication." : code === "auth/popup-blocked" ? "The browser blocked the Google sign-in window. Allow pop-ups and try again." : err?.message || "Google sign-in failed. Check the OAuth redirect URL in Google Cloud Console.");
+      const message = code === "auth/permission-denied-on-the-service" || code === "auth/api-key-not-valid"
+        ? "Firebase blocked this request. Check the Firebase Web API key restrictions and enable Identity Toolkit API."
+        : code === "auth/unauthorized-domain"
+        ? "Add this Vercel domain to Firebase Authentication > Authorized domains."
+        : code === "auth/operation-not-allowed"
+        ? "Enable Google as a sign-in provider in Firebase Authentication."
+        : code === "auth/popup-blocked"
+        ? "Your browser blocked the Google sign-in popup. Allow pop-ups and retry."
+        : err?.message || "Google sign-in failed.";
+      toast.error(message, { duration: 6500 });
     } finally {
       setLoading(false);
     }
