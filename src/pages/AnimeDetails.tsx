@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { doc, getDoc, collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useFavorites } from "@/hooks/useFavorites";
 
 import { Play, Heart, Download, Star, Calendar, Clock, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,8 @@ export const AnimeDetails = () => {
   const [anime, setAnime] = useState<Anime | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const favorite = id ? isFavorite(id) : false;
 
   useEffect(() => {
     const fetchAnime = async () => {
@@ -149,12 +151,12 @@ export const AnimeDetails = () => {
                   Watch Now
                 </Button>
                 <Button
-                  variant={isFavorite ? "default" : "outline"}
+                  variant={favorite ? "default" : "outline"}
                   size="lg"
-                  onClick={() => setIsFavorite(!isFavorite)}
+                  onClick={() => toggleFavorite({ id: String(anime.id), title: anime.title, image: anime.image, rating: anime.rating ?? 0, genre: anime.genres?.[0] ?? "Unknown", year: anime.year ?? 0, episodes: anime.episodes ?? episodes.length })}
                 >
-                  <Heart className={`w-5 h-5 mr-2 ${isFavorite ? "fill-current" : ""}`} />
-                  {isFavorite ? "Favorited" : "Add to Favorites"}
+                  <Heart className={`w-5 h-5 mr-2 ${favorite ? "fill-current" : ""}`} />
+                  {favorite ? "Favorited" : "Add to Favorites"}
                 </Button>
                 <Button variant="outline" size="lg">
                   <Download className="w-5 h-5 mr-2" />
