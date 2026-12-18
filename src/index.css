@@ -202,3 +202,82 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* AnimeFlow signature motion system */
+.auth-screen {
+  min-height: 100svh;
+  color: hsl(35 24% 94%);
+  background:
+    radial-gradient(ellipse at 50% 0%, hsl(25 96% 54% / .17), transparent 44%),
+    radial-gradient(ellipse at 100% 100%, hsl(18 85% 48% / .12), transparent 38%),
+    linear-gradient(145deg, #0c0b0a 0%, #14110e 52%, #090909 100%);
+  overflow: hidden;
+}
+.auth-screen::before, .auth-screen::after {
+  width: 26rem; height: 26rem; filter: blur(100px); opacity: .24;
+  animation: authGlow 12s ease-in-out infinite alternate;
+}
+.auth-screen::before { top: -13rem; right: -8rem; background: #ff7a1a; }
+.auth-screen::after { bottom: -15rem; left: -10rem; background: #b94712; animation-delay: -6s; }
+.auth-orbit {
+  position: absolute; pointer-events: none; border-radius: 50%;
+  border: 1px solid hsl(28 95% 60% / .13);
+  box-shadow: inset 0 0 50px hsl(25 96% 54% / .035), 0 0 55px hsl(25 96% 54% / .035);
+}
+.auth-orbit-one { width: 34rem; height: 34rem; top: -23rem; left: calc(50% - 17rem); animation: orbitDrift 18s ease-in-out infinite; }
+.auth-orbit-two { width: 46rem; height: 46rem; bottom: -39rem; left: calc(50% - 23rem); animation: orbitDrift 24s ease-in-out infinite reverse; }
+.auth-card {
+  color: #f7f1e9;
+  background: linear-gradient(145deg, hsl(25 16% 13% / .94), hsl(20 12% 8% / .97));
+  border: 1px solid hsl(28 75% 58% / .25);
+  box-shadow: 0 35px 100px hsl(0 0% 0% / .58), 0 0 55px hsl(25 96% 54% / .08), inset 0 1px hsl(0 0% 100% / .07);
+  backdrop-filter: blur(26px);
+  animation: authCardIn .75s cubic-bezier(.2,.8,.2,1) both;
+}
+.auth-card input {
+  min-height: 3.15rem; border-radius: .9rem;
+  color: #fff4e9; background: hsl(0 0% 100% / .045);
+  border: 1px solid hsl(0 0% 100% / .10);
+  transition: border-color .25s ease, background .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.auth-card input::placeholder { color: hsl(30 12% 62%); }
+.auth-card input:focus-visible {
+  border-color: hsl(27 100% 60% / .8);
+  background: hsl(25 70% 45% / .07);
+  box-shadow: 0 0 0 4px hsl(25 96% 54% / .12), 0 8px 30px hsl(25 96% 54% / .08);
+  transform: translateY(-1px);
+}
+.auth-brand-mark {
+  width: 3.2rem; height: 3.2rem; border-radius: 1.1rem;
+  color: #1a1008; background: linear-gradient(135deg, #ffb15a, #ff6b16 60%, #d8430c);
+  box-shadow: 0 10px 35px hsl(25 96% 54% / .35), inset 0 1px hsl(0 0% 100% / .5);
+  animation: brandPulse 4s ease-in-out infinite;
+}
+.auth-card button[variant="outline"], .auth-card button.border-border\/80 {
+  color: #f5e9dd; border-color: hsl(28 40% 45% / .45);
+  background: hsl(0 0% 100% / .035);
+}
+.auth-card button[variant="outline"]:hover { background: hsl(25 96% 54% / .10); }
+.auth-card .text-muted-foreground { color: hsl(28 12% 67%); }
+.auth-card a { color: #ff9a45; transition: color .2s ease, text-shadow .2s ease; }
+.auth-card a:hover { color: #ffc17e; text-shadow: 0 0 18px hsl(25 96% 54% / .35); }
+.auth-card button:focus-visible, .auth-card a:focus-visible {
+  outline: 2px solid #ff963b; outline-offset: 3px;
+}
+@keyframes authCardIn {
+  from { opacity: 0; transform: translateY(22px) scale(.985); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes authGlow {
+  from { transform: translate3d(-10px, 0, 0) scale(.92); opacity: .16; }
+  to { transform: translate3d(18px, 22px, 0) scale(1.08); opacity: .29; }
+}
+@keyframes orbitDrift { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(18px) rotate(8deg); } }
+@keyframes brandPulse {
+  0%,100% { box-shadow: 0 10px 35px hsl(25 96% 54% / .28), inset 0 1px hsl(0 0% 100% / .5); }
+  50% { box-shadow: 0 12px 44px hsl(25 96% 54% / .48), inset 0 1px hsl(0 0% 100% / .6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-screen::before, .auth-screen::after, .auth-orbit, .auth-card, .auth-brand-mark { animation: none !important; }
+}
