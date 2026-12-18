@@ -17,6 +17,7 @@ const MovieDetails = lazy(() => import("./pages/MovieDetails"));
 const Watch = lazy(() => import("./pages/Watch").then((m) => ({ default: m.Watch })));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const MoviesManager = lazy(() => import("./pages/MoviesManager"));
 const VIP = lazy(() => import("./pages/VIP"));
 const AccountSettings = lazy(() => import("./pages/AccountSettings"));
 const Payment = lazy(() => import("./pages/Payment"));
@@ -49,6 +50,7 @@ const App = () => (
                 <Route path="/payment" element={<Payment />} />
                 <Route path="/account-settings" element={<AccountSettings />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/dashboard/movies" element={<MoviesManager />} />
                 <Route path="/vip" element={<VIP />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
