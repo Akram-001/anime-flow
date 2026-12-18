@@ -32,17 +32,30 @@ export default function MovieDetails() {
         if(!active)return;
         if(snap?.exists()) setMovie(snap.data() as Movie);
         else {
-          const response = await fetch(isSeries && id.startsWith("tvz-") ? `https://api.tvmaze.com/shows/${encodeURIComponent(id.slice(4))}?embed=episodes` : `/api/tmdb?type=${isSeries?"tv-detail":"movie"}&id=${encodeURIComponent(id)}`);
-          if (!response.ok) throw new Error("TMDB movie details unavailable");
-          const data = await response.json();
           const isTvMaze = isSeries && id.startsWith("tvz-");
+          const isCinemeta = !isSeries && id.startsWith("cm-");
+          let data: any;
+          if (isTvMaze) {
+            const response = await fetch(`https://api.tvmaze.com/shows/${encodeURIComponent(id.slice(4))}?embed=episodes`);
+            if (!response.ok) throw new Error("TVMaze details unavailable");
+            data = await response.json();
+          } else if (isCinemeta) {
+            const response = await fetch(`https://v3-cinemeta.strem.io/meta/movie/${encodeURIComponent(id.slice(3))}.json`);
+            if (!response.ok) throw new Error("Cinemeta movie details unavailable");
+            data = (await response.json()).meta;
+            if (!data) throw new Error("Movie metadata not found");
+          } else {
+            const response = await fetch(`/api/tmdb?type=${isSeries?"tv-detail":"movie"}&id=${encodeURIComponent(id)}`);
+            if (!response.ok) throw new Error("TMDB details unavailable");
+            data = await response.json();
+          }
           const tvMazeImage = data.image?.original || data.image?.medium || "";
           setMovie({
-            title: data.title || data.name, description: isTvMaze ? (data.summary || "").replace(/<[^>]*>/g, "") : data.overview || "",
-            image: isTvMaze ? tvMazeImage : data.poster || "", poster: isTvMaze ? tvMazeImage : data.poster || "", banner: isTvMaze ? tvMazeImage : data.backdrop || "",
-            rating: Number(isTvMaze ? data.rating?.average || 0 : data.rating || 0),
-            year: Number(isTvMaze ? String(data.premiered || "").slice(0,4) : data.year || 0),
-            genres: isTvMaze ? (data.genres || []) : Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
+            title: data.title || data.name, description: isTvMaze ? (data.summary || "").replace(/<[^>]*>/g, "") : data.description || data.overview || "",
+            image: isTvMaze ? tvMazeImage : data.poster || "", poster: isTvMaze ? tvMazeImage : data.poster || "", banner: isTvMaze ? tvMazeImage : data.background || data.backdrop || data.poster || "",
+            rating: Number(isTvMaze ? data.rating?.average || 0 : isCinemeta ? data.imdbRating || 0 : data.rating || 0),
+            year: Number(isTvMaze ? String(data.premiered || "").slice(0,4) : isCinemeta ? String(data.releaseInfo || "").slice(0,4) : data.year || 0),
+            genres: isTvMaze || isCinemeta ? (data.genres || []) : Array.isArray(data.genres) ? data.genres.map((g:any)=>g.name) : [],
             duration: isSeries ? (isTvMaze ? (data.runtime ? data.runtime + " min/episode" : "") : (Array.isArray(data.episode_run_time) && data.episode_run_time[0] ? data.episode_run_time[0] + " min/episode" : "")) : (data.runtime ? data.runtime + " min" : ""),
             number_of_seasons: data.number_of_seasons, number_of_episodes: isTvMaze ? data._embedded?.episodes?.length : data.number_of_episodes
           });
