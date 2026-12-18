@@ -54,6 +54,29 @@ export const AnimeDetails = () => {
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           setAnime({ id: docSnap.id, ...docSnap.data() } as Anime);
+        } else {
+          // Search results come from Jikan, not the Firestore catalogue.
+          const response = await fetch(`https://api.jikan.moe/v4/anime/${encodeURIComponent(id)}/full`);
+          if (!response.ok) throw new Error(`Anime API returned ${response.status}`);
+          const payload = await response.json();
+          const item = payload.data;
+          if (!item) throw new Error("Anime was not found");
+          setAnime({
+            id: String(item.mal_id),
+            title: item.title || item.title_english || "Untitled anime",
+            description: item.synopsis || "No synopsis available.",
+            image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+            banner: item.images?.jpg?.large_image_url || "",
+            rating: item.score ?? undefined,
+            year: item.year ?? undefined,
+            status: item.status || undefined,
+            episodes: item.episodes ?? undefined,
+            duration: item.duration || undefined,
+            studio: item.studios?.[0]?.name || undefined,
+            genres: Array.isArray(item.genres) ? item.genres.map((g: { name: string }) => g.name) : [],
+            season: item.season || undefined,
+            aired: item.aired?.string || undefined,
+          });
         }
 
         // 🎞️ الحلقات (ساب-كولكشن)
