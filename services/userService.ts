@@ -1,22 +1,28 @@
-// src/services/userService.ts
 import { auth, db } from "@/lib/firebase";
-import { 
+import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithPopup 
+  signInWithPopup,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 
 export const registerUser = async (email: string, password: string, name: string) => {
-  const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-  const user = userCredential.user;
+  const credential = await createUserWithEmailAndPassword(auth, email, password);
+  const user = credential.user;
 
-  // خزّن المستخدم في Firestore
   await setDoc(doc(db, "users", user.uid), {
+    uid: user.uid,
     name,
-    email: user.email,
+    email: user.email || email,
     role: "user",
-    createdAt: new Date(),
+    banned: false,
+    createdAt: serverTimestamp(),
   });
 
   return user;
@@ -26,14 +32,24 @@ export const loginWithGoogle = async () => {
   const provider = new GoogleAuthProvider();
   const result = await signInWithPopup(auth, provider);
   const user = result.user;
+  const userRef = doc(db, "users", user.uid);
+  const existing = await getDoc(userRef);
 
-  // خزّن أو حدث بيانات المستخدم
-  await setDoc(doc(db, "users", user.uid), {
-    name: user.displayName,
-    email: user.email,
-    role: "user",
-    createdAt: new Date(),
-  }, { merge: true });
+  if (existing.exists()) {
+    await updateDoc(userRef, {
+      name: user.displayName || existing.data().name || "",
+      email: user.email || existing.data().email || "",
+    });
+  } else {
+    await setDoc(userRef, {
+      uid: user.uid,
+      name: user.displayName || "",
+      email: user.email || "",
+      role: "user",
+      banned: false,
+      createdAt: serverTimestamp(),
+    });
+  }
 
   return user;
 };
