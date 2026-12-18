@@ -84,22 +84,41 @@ export const AnimeDetails = () => {
           if (active) setAnime(localAnime);
         } else {
           const anilistId = Number(id);
-          if (!Number.isInteger(anilistId) || anilistId <= 0) {
-            throw new Error("Invalid AniList anime ID: " + id);
+          let item: any = null;
+          if (Number.isInteger(anilistId) && anilistId > 0) {
+            try {
+              const response = await fetch("https://graphql.anilist.co", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                  query: `query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }`,
+                  variables: { id: anilistId }
+                })
+              });
+              if (response.ok) {
+                const payload = await response.json();
+                item = payload.data?.Media || null;
+              }
+            } catch (anilistError) { console.warn("AniList lookup failed; trying Jikan:", anilistError); }
           }
-          const response = await fetch("https://graphql.anilist.co", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({
-              query: `query ($id: Int) { Media(id: $id, type: ANIME) { id title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }`,
-              variables: { id: anilistId }
-            })
-          });
-          if (!response.ok) throw new Error(`AniList returned ${response.status}`);
-          const payload = await response.json();
-          if (payload.errors?.length) throw new Error(payload.errors[0].message || "AniList query failed");
-          const item = payload.data?.Media;
-          if (!item) throw new Error("Anime was not found on AniList");
+          if (!item) {
+            const jikanUrl = Number.isInteger(anilistId) && anilistId > 0
+              ? `https://api.jikan.moe/v4/anime/${anilistId}/full`
+              : `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(decodeURIComponent(id).replace(/[-_]/g, " "))}&limit=1`;
+            const jikanResponse = await fetch(jikanUrl);
+            if (!jikanResponse.ok) throw new Error(`Anime lookup failed (AniList/Jikan: ${jikanResponse.status})`);
+            const jikanPayload = await jikanResponse.json();
+            const j = jikanPayload.data?.mal_id ? jikanPayload.data : jikanPayload.data?.[0];
+            if (!j) throw new Error("Anime was not found in AniList or Jikan");
+            item = {
+              id: j.mal_id, title: { english: j.title_english, romaji: j.title },
+              description: j.synopsis, coverImage: { extraLarge: j.images?.jpg?.large_image_url, large: j.images?.jpg?.image_url },
+              bannerImage: "", averageScore: j.score ? j.score * 10 : 0, status: j.status,
+              episodes: j.episodes, durationPerEpisode: Number(String(j.duration || "").match(/(\\d+)/)?.[1]) || null,
+              genres: (j.genres || []).map((g:any)=>g.name), seasonYear: j.year || j.aired?.prop?.from?.year,
+              startDate: { year: j.aired?.prop?.from?.year }, studios: { nodes: (j.studios || []).map((s:any)=>({name:s.name})) }
+            };
+          }
           const mapped: Anime = {
             id: String(item.id),
             title: item.title?.english || item.title?.romaji || "Untitled anime",
