@@ -1,243 +1,147 @@
-import { useState, useEffect } from "react";
-import { Layout } from "@/components/Layout";
-import { AnimeCard } from "@/components/AnimeCard";
-import { HeroSection } from "@/components/HeroSection";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, TrendingUp, Star, Clock } from "lucide-react";
-import { collection, getDocs, query, orderBy, limit } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { Layout } from "@/components/Layout";
+import { Button } from "@/components/ui/button";
+import { Search, Play, ChevronRight, Star, Film, Tv, Sparkles, Clock3, Flame, ArrowUpRight } from "lucide-react";
 
-interface Anime {
-  id: string;
-  title: string;
-  image: string;
-  rating?: number;
-  genre?: string;
-  episodes?: number;
-  year?: number;
-  isTrending?: boolean;
-  isNew?: boolean;
-  createdAt?: any;
-  deleted?: boolean;
-}
-
-interface SectionProps {
-  title: string;
-  icon: React.ReactNode;
-  anime: Anime[];
-  className?: string;
-  loading?: boolean;
-}
-
-const AnimeSection = ({ title, icon, anime, className = "", loading }: SectionProps) => {
-  const [scrollPosition, setScrollPosition] = useState(0);
-
-  const scroll = (direction: "left" | "right") => {
-    const container = document.getElementById(`scroll-${title.replace(/\s+/g, "")}`);
-    if (container) {
-      const scrollAmount = 320;
-      const newPosition =
-        direction === "left"
-          ? Math.max(0, scrollPosition - scrollAmount)
-          : Math.min(container.scrollWidth - container.clientWidth, scrollPosition + scrollAmount);
-      container.scrollTo({ left: newPosition, behavior: "smooth" });
-      setScrollPosition(newPosition);
-    }
-  };
-
-  useEffect(() => {
-    const container = document.getElementById(`scroll-${title.replace(/\s+/g, "")}`);
-    if (!container) return;
-    const handleScroll = () => setScrollPosition(container.scrollLeft);
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [title]);
-
-  return (
-    <section className={`py-12 ${className}`}>
-      <div className="container mx-auto px-6">
-        {/* Section Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            {icon}
-            <h2 className="text-3xl font-bold gradient-text">{title}</h2>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => scroll("left")}
-              disabled={scrollPosition === 0}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" size="icon" onClick={() => scroll("right")}>
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Loading Skeleton */}
-        {loading ? (
-          <div className="flex gap-6 overflow-x-auto">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="flex-none w-80 h-56 bg-gray-800 animate-pulse rounded-xl" />
-            ))}
-          </div>
-        ) : (
-          <div
-            id={`scroll-${title.replace(/\s+/g, "")}`}
-            className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
-            {anime
-              .filter((item) => item.image && item.title)
-              .map((item, index) => (
-                <div
-                  key={item.id}
-                  className="flex-none w-80 animate-fade-in"
-                  style={{ animationDelay: `${index * 100}ms` }}
-                >
-                  <AnimeCard anime={{ ...item, image: item.image || "/fallback.jpg", rating: item.rating ?? 0, genre: item.genre ?? "Unknown", year: item.year ?? 0 }} />
-                </div>
-              ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
+type CatalogItem = {
+  id: string; title: string; image: string; banner?: string; description?: string;
+  rating?: number; year?: number; genre?: string; genres?: string[];
+  episodes?: number; type: "anime" | "movie"; isNew?: boolean; isTrending?: boolean;
 };
 
+const imageOf = (item: any) => item.image || item.poster || item.posterUrl || item.cover || item.thumbnail || item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "";
+const titleOf = (item: any) => item.title || item.name || item.title_english || "Untitled";
+const ratingOf = (item: any) => Number(item.rating ?? item.score ?? 0);
+const routeOf = (item: CatalogItem) => item.type === "movie" ? `/movie/${item.id}` : `/anime/${item.id}`;
+
+function Poster({ item, featured = false }: { item: CatalogItem; featured?: boolean }) {
+  return (
+    <Link to={routeOf(item)} className={`ninety-poster ${featured ? "ninety-poster-featured" : ""}`}>
+      <div className="ninety-poster-image">
+        <img src={item.image} alt={item.title} loading="lazy" />
+        <div className="ninety-poster-shade" />
+        <span className="ninety-poster-type">{item.type === "movie" ? "FILM" : "ANIME"}</span>
+        <span className="ninety-poster-play"><Play size={19} fill="currentColor" /></span>
+        <div className="ninety-poster-meta">
+          <div className="ninety-poster-rating"><Star size={13} fill="currentColor" /> {item.rating ? item.rating.toFixed(1) : "NEW"}</div>
+          <h3>{item.title}</h3>
+          <p>{item.year || "Now streaming"}{item.genre ? ` · ${item.genre}` : ""}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function Shelf({ title, subtitle, icon, items, href }: { title: string; subtitle: string; icon: React.ReactNode; items: CatalogItem[]; href?: string }) {
+  if (!items.length) return null;
+  return (
+    <section className="ninety-shelf">
+      <div className="ninety-shelf-heading">
+        <div className="ninety-shelf-title"><span className="ninety-shelf-icon">{icon}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div>
+        {href && <Link className="ninety-see-all" to={href}>Explore all <ArrowUpRight size={15}/></Link>}
+      </div>
+      <div className="ninety-poster-grid">{items.slice(0, 8).map(item => <Poster key={item.id} item={item}/>)}</div>
+    </section>
+  );
+}
+
 export const Home = () => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [animes, setAnimes] = useState<Anime[]>([]);
+  const [anime, setAnime] = useState<CatalogItem[]>([]);
+  const [movies, setMovies] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"all" | "anime" | "movies">("all");
 
   useEffect(() => {
-    setIsLoaded(true);
-
-    const fetchAnimes = async () => {
+    let alive = true;
+    const load = async () => {
+      const mapDoc = (id: string, data: any, type: "anime" | "movie"): CatalogItem | null => {
+        const image = imageOf(data);
+        if (!image || !titleOf(data) || data.deleted) return null;
+        return { id, title: titleOf(data), image, banner: data.banner || data.backdrop || image,
+          description: data.description || data.synopsis || "", rating: ratingOf(data),
+          year: Number(data.year || data.releaseYear || data.aired?.prop?.from?.year || 0),
+          genre: data.genre || data.genres?.[0]?.name || data.category || "",
+          genres: data.genres?.map?.((g: any) => typeof g === "string" ? g : g.name) || [],
+          episodes: data.episodes || 0, type, isNew: !!data.isNew, isTrending: !!data.isTrending };
+      };
       try {
-        const q = query(collection(db, "animes"), orderBy("createdAt", "desc"), limit(100));
-        const querySnapshot = await getDocs(q);
-
-        const list: Anime[] = [];
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          if (data && data.title && data.image && !data.deleted) {
-            list.push({ id: doc.id, ...data } as Anime);
-          }
-        });
-
-        if (list.length === 0) {
-          const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
-          if (response.ok) {
-            const payload = await response.json();
-            const popular = Array.isArray(payload.data) ? payload.data : [];
-            setAnimes(popular.map((item: any) => ({
-              id: String(item.mal_id),
-              title: item.title || item.title_english || "Untitled anime",
-              image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-              rating: item.score ?? 0,
-              genre: item.genres?.[0]?.name || "Unknown",
-              episodes: item.episodes ?? 0,
-              year: item.year ?? 0,
-              isTrending: true,
-              isNew: false,
-            })).filter((item: Anime) => item.image && item.title));
-          } else {
-            setAnimes(list);
-          }
-        } else {
-          setAnimes(list);
+        const [animeSnap, movieSnap] = await Promise.all([
+          getDocs(query(collection(db, "animes"), orderBy("createdAt", "desc"), limit(60))),
+          getDocs(query(collection(db, "movies"), orderBy("createdAt", "desc"), limit(40))).catch(() => null)
+        ]);
+        let animeList = animeSnap.docs.map(d => mapDoc(d.id, d.data(), "anime")).filter(Boolean) as CatalogItem[];
+        const movieList = movieSnap ? movieSnap.docs.map(d => mapDoc(d.id, d.data(), "movie")).filter(Boolean) as CatalogItem[] : [];
+        if (!animeList.length) {
+          try {
+            const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+            if (response.ok) {
+              const payload = await response.json();
+              animeList = (payload.data || []).map((a: any) => mapDoc(String(a.mal_id), a, "anime")).filter(Boolean) as CatalogItem[];
+            }
+          } catch (e) { console.warn("Anime catalogue fallback unavailable", e); }
         }
+        if (alive) { setAnime(animeList); setMovies(movieList); }
       } catch (error) {
-        console.error("Error fetching animes:", error);
+        console.error("97movie catalogue error:", error);
         try {
           const response = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
-          if (response.ok) {
-            const payload = await response.json();
-            const popular = Array.isArray(payload.data) ? payload.data : [];
-            setAnimes(popular.map((item: any) => ({
-              id: String(item.mal_id),
-              title: item.title || item.title_english || "Untitled anime",
-              image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-              rating: item.score ?? 0,
-              genre: item.genres?.[0]?.name || "Unknown",
-              episodes: item.episodes ?? 0,
-              year: item.year ?? 0,
-              isTrending: true,
-              isNew: false,
-            })).filter((item: Anime) => item.image && item.title));
-          }
-        } catch (fallbackError) {
-          console.error("Anime API fallback failed:", fallbackError);
-        }
-      } finally {
-        setLoading(false);
-      }
+          const payload = await response.json();
+          if (alive) setAnime((payload.data || []).map((a: any) => mapDoc(String(a.mal_id), a, "anime")).filter(Boolean) as CatalogItem[]);
+        } catch (fallbackError) { console.error(fallbackError); }
+      } finally { if (alive) setLoading(false); }
     };
-
-    fetchAnimes();
+    void load();
+    return () => { alive = false; };
   }, []);
 
-  const validAnimes = animes.filter((a) => a.image && a.title);
-  const latestAnime = validAnimes.length > 0 ? validAnimes[0] : null;
-
-  const trendingAnime = validAnimes.filter((anime) => anime.isTrending);
-  const newAnime = validAnimes.filter((anime) => anime.isNew);
-  const allAnime = validAnimes;
+  const all = useMemo(() => [...movies, ...anime], [movies, anime]);
+  const featured = all.find(item => item.banner) || all[0];
+  const visible = activeTab === "anime" ? anime : activeTab === "movies" ? movies : all;
 
   return (
     <Layout>
-      <div
-        className={`min-h-screen bg-gradient-hero transition-opacity duration-1000 ${
-          isLoaded ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {/* Hero Section */}
-        {latestAnime && <HeroSection anime={latestAnime} />}
-
-        <div className="relative z-10 bg-background/95 backdrop-blur-sm">
-          <AnimeSection
-            title="Trending Now"
-            icon={<TrendingUp className="w-8 h-8 text-warning" />}
-            anime={trendingAnime}
-            loading={loading}
-            className="border-t border-white/10"
-          />
-
-          <AnimeSection
-            title="New Releases"
-            icon={<Star className="w-8 h-8 text-primary" />}
-            anime={newAnime}
-            loading={loading}
-          />
-
-          <AnimeSection
-            title="Recently Added"
-            icon={<Clock className="w-8 h-8 text-secondary" />}
-            anime={allAnime.slice(0, 4)}
-            loading={loading}
-          />
-
-          {!loading && validAnimes.length === 0 && (
-            <div className="container mx-auto px-6 py-16 text-center">
-              <h2 className="text-xl font-semibold mb-2">No anime available right now</h2>
-              <p className="text-muted-foreground">The catalogue could not be loaded. Please try again shortly.</p>
+      <div className="ninety-home">
+        <section className="ninety-hero">
+          {featured && <img className="ninety-hero-backdrop" src={featured.banner || featured.image} alt="" />}
+          <div className="ninety-hero-overlay"/>
+          <div className="ninety-hero-content">
+            <div className="ninety-eyebrow"><span className="ninety-live-dot"/> YOUR NEXT WATCH STARTS HERE</div>
+            <div className="ninety-brand-lockup"><span className="ninety-brand-number">97</span><span className="ninety-brand-word">MOVIE</span></div>
+            <h1>Stories worth<br/><em>staying up for.</em></h1>
+            <p>Discover movies, anime, and the stories everyone will be talking about. One destination. Endless worlds.</p>
+            <div className="ninety-hero-actions">
+              <Button asChild className="ninety-primary-button"><Link to={featured ? routeOf(featured) : "/search"}><Play size={17} fill="currentColor"/> Explore featured</Link></Button>
+              <Button asChild variant="outline" className="ninety-glass-button"><Link to="/search"><Search size={17}/> Discover titles</Link></Button>
             </div>
+            <div className="ninety-hero-stats"><span><Film size={15}/> Movies</span><i/><span><Tv size={15}/> Anime</span><i/><span><Sparkles size={15}/> Curated for you</span></div>
+          </div>
+          {featured && <div className="ninety-featured-card"><span>FEATURED PICK</span><strong>{featured.title}</strong><small>{featured.type === "movie" ? "Movie" : "Anime"} {featured.year ? `· ${featured.year}` : ""}</small></div>}
+          <div className="ninety-hero-bottom-fade"/>
+        </section>
+
+        <div className="ninety-content">
+          <div className="ninety-welcome-row">
+            <div><span className="ninety-kicker">THE 97 COLLECTION</span><h2>Find your <span>next obsession.</span></h2><p>A handpicked universe of films and anime, refreshed for your next movie night.</p></div>
+            <Link to="/search" className="ninety-search-pill"><Search size={17}/><span>Search movies & anime</span><kbd>↵</kbd></Link>
+          </div>
+
+          <div className="ninety-filter-tabs" role="tablist" aria-label="Catalog type">
+            {(["all", "movies", "anime"] as const).map(tab => <button key={tab} role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab === "all" ? "Everything" : tab === "movies" ? "Movies" : "Anime"}<span>{tab === "all" ? all.length : tab === "movies" ? movies.length : anime.length}</span></button>)}
+          </div>
+
+          {loading ? <div className="ninety-loading-grid">{Array.from({length:8}).map((_,i)=><div className="ninety-skeleton" key={i}/>)}</div> : (
+            <>
+              {activeTab === "all" && <Shelf title="Popular movies" subtitle="Big-screen stories worth your time" icon={<Film size={19}/>} items={movies}/>}
+              {activeTab === "all" && <Shelf title="Anime universe" subtitle="Explore worlds beyond imagination" icon={<Tv size={19}/>} items={anime}/>}
+              {activeTab !== "all" && <Shelf title={activeTab === "movies" ? "All movies" : "All anime"} subtitle={`${visible.length} titles to discover`} icon={activeTab === "movies" ? <Film size={19}/> : <Tv size={19}/>} items={visible}/>}
+              {activeTab === "all" && <Shelf title="Trending right now" subtitle="What viewers are exploring" icon={<Flame size={19}/>} items={all.filter(x => x.isTrending).length ? all.filter(x => x.isTrending) : all.slice(0,8)}/>}
+              {!all.length && <div className="ninety-empty"><Clock3 size={30}/><h3>Your catalogue is getting ready</h3><p>Add movies to the Firestore <code>movies</code> collection and anime to <code>animes</code> to populate 97movie.</p><Button asChild className="ninety-primary-button"><Link to="/search">Discover anime</Link></Button></div>}
+            </>
           )}
-
-          <AnimeSection
-            title="All Anime"
-            icon={<Star className="w-8 h-8 text-accent" />}
-            anime={allAnime}
-            loading={loading}
-          />
         </div>
-
-        <div className="h-32 md:h-16" />
       </div>
     </Layout>
   );
