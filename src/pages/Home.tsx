@@ -43,7 +43,7 @@ function Shelf({ title, subtitle, icon, items, href }: { title: string; subtitle
         <div className="ninety-shelf-title"><span className="ninety-shelf-icon">{icon}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div>
         {href && <Link className="ninety-see-all" to={href}>Explore all <ArrowUpRight size={15}/></Link>}
       </div>
-      <div className="ninety-poster-grid">{items.slice(0, 8).map(item => <Poster key={item.id} item={item}/>)}</div>
+      <div className="ninety-poster-grid">{items.slice(0, 200).map(item => <Poster key={item.id} item={item}/>)}</div>
     </section>
   );
 }
@@ -95,42 +95,48 @@ export const Home = () => {
     };
     const loadAnime = async (): Promise<CatalogItem[]> => {
       const local = await loadLocal("anime", "anime");
-      if (local.length) return local;
       try {
-        const payload = await timedFetch("https://graphql.anilist.co", {
+        const first = await timedFetch("https://graphql.anilist.co", {
           method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ query: "query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }" })
+          body: JSON.stringify({ query: "query ($page: Int) { Page(page: $page, perPage: 50) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }", variables: { page: 1 } })
         });
-        return (payload.data?.Page?.media || []).map((a: any) => normalize(String(a.id), {
+        const firstItems = (first.data?.Page?.media || []).map((a: any) => normalize(String(a.id), {
           title: a.title?.english || a.title?.romaji, image: a.coverImage?.extraLarge || a.coverImage?.large,
           banner: a.bannerImage, rating: Number(a.averageScore || 0) / 10, year: a.seasonYear,
           genres: a.genres, episodes: a.episodes, description: a.description
         }, "anime")).filter(Boolean) as CatalogItem[];
-      } catch (error) { console.warn("AniList home fallback unavailable:", error); return []; }
+        const nextPages = await Promise.all([2, 3, 4].map(async page => {
+          const data = await timedFetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query: "query ($page: Int) { Page(page: $page, perPage: 50) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }", variables: { page } }) });
+          return (data.data?.Page?.media || []).map((a: any) => normalize(String(a.id), { title: a.title?.english || a.title?.romaji, image: a.coverImage?.extraLarge || a.coverImage?.large, banner: a.bannerImage, rating: Number(a.averageScore || 0)/10, year: a.seasonYear, genres: a.genres, episodes: a.episodes, description: a.description }, "anime")).filter(Boolean) as CatalogItem[];
+        }));
+        return [...local, ...firstItems, ...nextPages.flat()].filter((item,index,array)=>array.findIndex(x=>x.id===item.id)===index).slice(0,200);
+      } catch (error) { console.warn("AniList home fallback unavailable:", error); return local; }
     };
     const loadMovies = async (): Promise<CatalogItem[]> => {
       const local = await loadLocal("movies", "movie");
-      if (local.length) return local;
       try {
-        const payload = await timedFetch("https://v3-cinemeta.strem.io/catalog/movie/top.json");
-        return (payload.metas || []).map((x: any) => normalize("cm-" + x.id, {
+        const pages = await Promise.all([0, 100, 200].map(skip => timedFetch("https://v3-cinemeta.strem.io/catalog/movie/top.json?skip=" + skip).catch(() => ({ metas: [] }))));
+        const metas = pages.flatMap((payload: any) => payload.metas || []);
+        const remote = metas.map((x: any) => normalize("cm-" + x.id, {
           title: x.name, image: x.poster, banner: x.background, description: x.description,
           rating: Number(x.imdbRating || 0), year: x.releaseInfo, genres: x.genres
         }, "movie")).filter(Boolean) as CatalogItem[];
-      } catch (error) { console.warn("Movie catalogue unavailable:", error); return []; }
+        return [...local, ...remote].filter((item,index,array)=>array.findIndex(x=>x.id===item.id)===index).slice(0,200);
+      } catch (error) { console.warn("Movie catalogue unavailable:", error); return local; }
     };
     const loadSeries = async (): Promise<CatalogItem[]> => {
       try {
-        const payload = await timedFetch("/api/tmdb?type=tv");
-        const items = (payload.results || []).map((x: any) => normalize(String(x.id), {
+        const pages = await Promise.all(Array.from({length:10},(_,i)=>i+1).map(page=>timedFetch("/api/tmdb?type=tv&page="+page).catch(()=>({results:[]}))));
+        const items = pages.flatMap((payload:any)=>payload.results||[]).map((x: any) => normalize(String(x.id), {
           title: x.title || x.name, image: x.poster, banner: x.backdrop, description: x.overview,
           rating: x.rating, year: x.year
         }, "tv")).filter(Boolean) as CatalogItem[];
-        if (items.length) return items;
+        if (items.length) return items.slice(0,200);
       } catch (error) { console.warn("TMDB series catalogue unavailable:", error); }
       try {
-        const payload = await timedFetch("https://api.tvmaze.com/shows?page=0");
-        return (payload || []).slice(0, 30).map((x: any) => normalize("tvz-" + x.id, {
+        const pages = await Promise.all([0,1].map(page=>timedFetch("https://api.tvmaze.com/shows?page="+page).catch(()=>[])));
+        const payload = pages.flat();
+        return (payload || []).map((x: any) => normalize("tvz-" + x.id, {
           title: x.name, image: x.image?.original || x.image?.medium,
           description: String(x.summary || "").replace(/<[^>]*>/g, ""),
           rating: x.rating?.average, year: x.premiered, genres: x.genres
@@ -164,7 +170,7 @@ export const Home = () => {
             <p>Discover movies, anime, and the stories everyone will be talking about. One destination. Endless worlds.</p>
             <div className="ninety-hero-actions">
               <Button asChild className="ninety-primary-button"><Link to={featured ? routeOf(featured) : "/search"}><Play size={17} fill="currentColor"/> Explore featured</Link></Button>
-              <Button asChild variant="outline" className="ninety-glass-button"><Link to="/search"><Search size={17}/> Discover titles</Link></Button>
+              
             </div>
             <div className="ninety-hero-stats"><span><Film size={15}/> Movies</span><i/><span><Tv size={15}/> Anime & series</span><i/><span><Sparkles size={15}/> Curated for you</span></div>
           </div>
@@ -175,7 +181,7 @@ export const Home = () => {
         <div className="ninety-content">
           <div className="ninety-welcome-row">
             <div><span className="ninety-kicker">THE 97 COLLECTION</span><h2>Find your <span>next obsession.</span></h2><p>A handpicked universe of films and anime, refreshed for your next movie night.</p></div>
-            <Link to="/search" className="ninety-search-pill"><Search size={17}/><span>Search movies & anime</span><kbd>↵</kbd></Link>
+            <Link to="/search" className="ninety-search-pill"><Search size={17}/><span>Search movies, series & anime</span><kbd>↵</kbd></Link>
           </div>
 
           <div className="ninety-filter-tabs" role="tablist" aria-label="Catalog type">
