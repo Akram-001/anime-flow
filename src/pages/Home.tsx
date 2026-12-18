@@ -57,118 +57,95 @@ export const Home = () => {
 
   useEffect(() => {
     let alive = true;
-    const load = async () => {
-      const mapDoc = (id: string, data: any, type: "anime" | "movie"): CatalogItem | null => {
-        const image = imageOf(data);
-        if (!image || !titleOf(data) || data.deleted) return null;
-        return { id, title: titleOf(data), image, banner: data.banner || data.backdrop || image,
-          description: data.description || data.synopsis || "", rating: ratingOf(data),
-          year: Number(data.year || data.releaseYear || data.aired?.prop?.from?.year || 0),
-          genre: data.genre || data.genres?.[0]?.name || data.category || "",
-          genres: data.genres?.map?.((g: any) => typeof g === "string" ? g : g.name) || [],
-          episodes: data.episodes || 0, type, isNew: !!data.isNew, isTrending: !!data.isTrending };
-      };
+    const timedFetch = async (url: string, init?: RequestInit, timeoutMs = 8000) => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const [animeSnap, movieSnap] = await Promise.all([
-          getDocs(query(collection(db, "animes"), orderBy("createdAt", "desc"), limit(60))),
-          getDocs(query(collection(db, "movies"), orderBy("createdAt", "desc"), limit(40))).catch(() => null)
+        const response = await fetch(url, { ...init, signal: controller.signal });
+        if (!response.ok) throw new Error("HTTP " + response.status + " from " + url);
+        return await response.json();
+      } finally { window.clearTimeout(timer); }
+    };
+    const normalize = (id: string, item: any, type: "anime" | "movie" | "tv"): CatalogItem | null => {
+      const image = imageOf(item);
+      const title = titleOf(item);
+      if (!image || !title || item.deleted) return null;
+      return {
+        id, title, image, banner: item.banner || item.backdrop || item.background || image,
+        description: item.description || item.overview || item.synopsis || "",
+        rating: ratingOf(item) || Number(item.averageScore || 0) / 10,
+        year: Number(item.year || item.releaseYear || item.firstAirYear || item.seasonYear || item.aired?.prop?.from?.year || String(item.releaseInfo || item.premiered || "").slice(0,4)) || 0,
+        genre: item.genre || item.genres?.[0]?.name || item.genres?.[0] || item.category || (type === "tv" ? "TV Series" : type === "movie" ? "Movie" : "Anime"),
+        genres: Array.isArray(item.genres) ? item.genres.map((g: any) => typeof g === "string" ? g : g?.name).filter(Boolean) : [],
+        episodes: Number(item.episodes || 0), type,
+        isNew: !!item.isNew, isTrending: !!item.isTrending
+      };
+    };
+    const loadLocal = async (name: string, type: "anime" | "movie") => {
+      try {
+        const snap = await timedFetch("/api/catalog?collection=" + name, undefined, 6500);
+        if (Array.isArray(snap.items)) return snap.items.map((x: any) => normalize(String(x.id), x, type)).filter(Boolean) as CatalogItem[];
+      } catch { /* use Firestore below */ }
+      try {
+        const snap = await Promise.race([
+          getDocs(query(collection(db, name === "anime" ? "animes" : "movies"), limit(60))),
+          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Firestore timeout")), 6500))
         ]);
-        let animeList = animeSnap.docs.map(d => mapDoc(d.id, d.data(), "anime")).filter(Boolean) as CatalogItem[];
-        let movieList = movieSnap ? movieSnap.docs.map(d => mapDoc(d.id, d.data(), "movie")).filter(Boolean) as CatalogItem[] : [];
-        let seriesList: CatalogItem[] = [];
-        try {
-          const tvResponse = await fetch("/api/tmdb?type=tv");
-          if (tvResponse.ok) {
-            const tvPayload = await tvResponse.json();
-            seriesList = (tvPayload.results || []).map((item: any) => ({
-              id: String(item.id), title: item.title || item.name || "Untitled series",
-              image: item.poster || "", banner: item.backdrop || item.poster || "",
-              description: item.overview || "", rating: Number(item.rating || 0),
-              year: Number(item.year || 0), genre: "TV Series", type: "tv" as const
-            })).filter((item: CatalogItem) => item.image);
-          }
-        } catch (error) { console.warn("TMDB series catalogue unavailable", error); }
-        if (!seriesList.length) {
-          try {
-            const tvmazeResponse = await fetch("https://api.tvmaze.com/shows?page=0");
-            if (tvmazeResponse.ok) {
-              const tvmazePayload = await tvmazeResponse.json();
-              seriesList = (tvmazePayload || []).slice(0, 24).map((show: any) => ({
-                id: "tvz-" + show.id, title: show.name || "Untitled series",
-                image: show.image?.original || show.image?.medium || "",
-                banner: show.image?.original || show.image?.medium || "",
-                description: (show.summary || "").replace(/<[^>]*>/g, ""),
-                rating: Number(show.rating?.average || 0),
-                year: Number(String(show.premiered || "").slice(0, 4)) || 0,
-                genre: show.genres?.[0] || "TV Series", type: "tv" as const
-              })).filter((item: CatalogItem) => item.image);
-            }
-          } catch (tvmazeError) { console.warn("TVMaze fallback unavailable", tvmazeError); }
-        }
-        try {
-          const response = await fetch("/api/tmdb?type=trending");
-          if (response.ok) {
-            const payload = await response.json();
-            const remoteMovies = (payload.results || [])
-              .filter((item: any) => item.media_type === "movie")
-              .map((item: any) => ({
-                id: String(item.id), title: item.title || item.name || "Untitled",
-                image: item.poster || "", banner: item.backdrop || item.poster || "",
-                description: item.overview || "", rating: Number(item.rating || 0),
-                year: Number(item.year || 0), genre: "Movie", type: "movie" as const
-              })).filter((item: CatalogItem) => item.image);
-            if (remoteMovies.length) movieList = remoteMovies;
-          }
-        } catch (error) { console.warn("TMDB movie catalogue unavailable", error); }
-        if (!movieList.length) {
-          try {
-            const response = await fetch("https://v3-cinemeta.strem.io/catalog/movie/top.json");
-            if (response.ok) {
-              const payload = await response.json();
-              movieList = (payload.metas || []).map((item: any) => ({
-                id: "cm-" + item.id, title: item.name || "Untitled movie",
-                image: item.poster || "", banner: item.background || item.poster || "",
-                description: item.description || "", rating: Number(item.imdbRating || 0),
-                year: Number(String(item.releaseInfo || "").slice(0, 4)) || 0,
-                genre: item.genres?.[0] || "Movie", type: "movie" as const
-              })).filter((item: CatalogItem) => item.image);
-            }
-          } catch (fallbackError) { console.warn("Cinemeta movie catalogue fallback unavailable", fallbackError); }
-        }
-        if (!animeList.length) {
-          try {
-            const response = await fetch("https://graphql.anilist.co", {
-              method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-              body: JSON.stringify({ query: `query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }` })
-            });
-            if (response.ok) {
-              const payload = await response.json();
-              animeList = (payload.data?.Page?.media || []).map((a: any) => ({
-                id: String(a.id), title: a.title?.english || a.title?.romaji || "Untitled anime",
-                image: a.coverImage?.extraLarge || a.coverImage?.large || "", banner: a.bannerImage || "",
-                description: a.description || "", rating: Number(a.averageScore || 0) / 10,
-                year: Number(a.seasonYear || 0), genre: a.genres?.[0] || "Anime",
-                genres: a.genres || [], episodes: Number(a.episodes || 0), type: "anime" as const
-              })).filter((a: CatalogItem) => a.image);
-            }          } catch (e) { console.warn("Anime catalogue fallback unavailable", e); }
-        }
-        if (alive) { setAnime(animeList); setMovies(movieList); setSeries(seriesList); }
+        return snap.docs.map(d => normalize(d.id, d.data(), type)).filter(Boolean) as CatalogItem[];
       } catch (error) {
-        console.error("97movie catalogue error:", error);
-        try {
-          const response = await fetch("https://graphql.anilist.co", {
-            method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({ query: `query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }` })
-          });
-          const payload = await response.json();
-          if (alive) setAnime((payload.data?.Page?.media || []).map((a: any) => ({
-            id: String(a.id), title: a.title?.english || a.title?.romaji || "Untitled anime",
-            image: a.coverImage?.extraLarge || a.coverImage?.large || "", banner: a.bannerImage || "",
-            description: a.description || "", rating: Number(a.averageScore || 0) / 10,
-            year: Number(a.seasonYear || 0), genre: a.genres?.[0] || "Anime",
-            genres: a.genres || [], episodes: Number(a.episodes || 0), type: "anime" as const
-          })).filter((a: CatalogItem) => a.image));        } catch (fallbackError) { console.error(fallbackError); }
-      } finally { if (alive) setLoading(false); }
+        console.warn("Home local catalogue unavailable:", name, error);
+        return [];
+      }
+    };
+    const loadAnime = async (): Promise<CatalogItem[]> => {
+      const local = await loadLocal("anime", "anime");
+      if (local.length) return local;
+      try {
+        const payload = await timedFetch("https://graphql.anilist.co", {
+          method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ query: "query { Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { romaji english } coverImage { extraLarge large } bannerImage averageScore seasonYear genres episodes description } } }" })
+        });
+        return (payload.data?.Page?.media || []).map((a: any) => normalize(String(a.id), {
+          title: a.title?.english || a.title?.romaji, image: a.coverImage?.extraLarge || a.coverImage?.large,
+          banner: a.bannerImage, rating: Number(a.averageScore || 0) / 10, year: a.seasonYear,
+          genres: a.genres, episodes: a.episodes, description: a.description
+        }, "anime")).filter(Boolean) as CatalogItem[];
+      } catch (error) { console.warn("AniList home fallback unavailable:", error); return []; }
+    };
+    const loadMovies = async (): Promise<CatalogItem[]> => {
+      const local = await loadLocal("movies", "movie");
+      if (local.length) return local;
+      try {
+        const payload = await timedFetch("https://v3-cinemeta.strem.io/catalog/movie/top.json");
+        return (payload.metas || []).map((x: any) => normalize("cm-" + x.id, {
+          title: x.name, image: x.poster, banner: x.background, description: x.description,
+          rating: Number(x.imdbRating || 0), year: x.releaseInfo, genres: x.genres
+        }, "movie")).filter(Boolean) as CatalogItem[];
+      } catch (error) { console.warn("Movie catalogue unavailable:", error); return []; }
+    };
+    const loadSeries = async (): Promise<CatalogItem[]> => {
+      try {
+        const payload = await timedFetch("/api/tmdb?type=tv");
+        const items = (payload.results || []).map((x: any) => normalize(String(x.id), {
+          title: x.title || x.name, image: x.poster, banner: x.backdrop, description: x.overview,
+          rating: x.rating, year: x.year
+        }, "tv")).filter(Boolean) as CatalogItem[];
+        if (items.length) return items;
+      } catch (error) { console.warn("TMDB series catalogue unavailable:", error); }
+      try {
+        const payload = await timedFetch("https://api.tvmaze.com/shows?page=0");
+        return (payload || []).slice(0, 30).map((x: any) => normalize("tvz-" + x.id, {
+          title: x.name, image: x.image?.original || x.image?.medium,
+          description: String(x.summary || "").replace(/<[^>]*>/g, ""),
+          rating: x.rating?.average, year: x.premiered, genres: x.genres
+        }, "tv")).filter(Boolean) as CatalogItem[];
+      } catch (error) { console.warn("TVMaze series fallback unavailable:", error); return []; }
+    };
+    const load = async () => {
+      setLoading(true);
+      // Independent requests: one broken provider must not blank every shelf.
+      const [a, m, tv] = await Promise.all([loadAnime(), loadMovies(), loadSeries()]);
+      if (alive) { setAnime(a); setMovies(m); setSeries(tv); setLoading(false); }
     };
     void load();
     return () => { alive = false; };
