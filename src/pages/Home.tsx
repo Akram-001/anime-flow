@@ -88,6 +88,23 @@ export const Home = () => {
             })).filter((item: CatalogItem) => item.image);
           }
         } catch (error) { console.warn("TMDB series catalogue unavailable", error); }
+        if (!seriesList.length) {
+          try {
+            const tvmazeResponse = await fetch("https://api.tvmaze.com/shows?page=0");
+            if (tvmazeResponse.ok) {
+              const tvmazePayload = await tvmazeResponse.json();
+              seriesList = (tvmazePayload || []).slice(0, 24).map((show: any) => ({
+                id: "tvz-" + show.id, title: show.name || "Untitled series",
+                image: show.image?.original || show.image?.medium || "",
+                banner: show.image?.original || show.image?.medium || "",
+                description: (show.summary || "").replace(/<[^>]*>/g, ""),
+                rating: Number(show.rating?.average || 0),
+                year: Number(String(show.premiered || "").slice(0, 4)) || 0,
+                genre: show.genres?.[0] || "TV Series", type: "tv" as const
+              })).filter((item: CatalogItem) => item.image);
+            }
+          } catch (tvmazeError) { console.warn("TVMaze fallback unavailable", tvmazeError); }
+        }
         try {
           const response = await fetch("/api/tmdb?type=trending");
           if (response.ok) {
