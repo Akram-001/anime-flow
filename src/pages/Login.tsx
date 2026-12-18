@@ -104,7 +104,9 @@ export default function Login() {
       navigate("/profile");
 
     } catch (err: any) {
-      console.error("Google sign-in failed:", err);\n      const code = err?.code || "";\n      toast.error(code === "auth/unauthorized-domain" ? "This website domain is not authorized in Firebase Authentication." : code === "auth/operation-not-allowed" ? "Google sign-in is disabled in Firebase Authentication." : code === "auth/popup-blocked" ? "The browser blocked the Google sign-in window. Allow pop-ups and try again." : err?.message || "Google sign-in failed. Check the OAuth redirect URL in Google Cloud Console.");
+      console.error("Google sign-in failed:", err);
+      const code = err?.code || "";
+      toast.error(code === "auth/unauthorized-domain" ? "This website domain is not authorized in Firebase Authentication." : code === "auth/operation-not-allowed" ? "Google sign-in is disabled in Firebase Authentication." : code === "auth/popup-blocked" ? "The browser blocked the Google sign-in window. Allow pop-ups and try again." : err?.message || "Google sign-in failed. Check the OAuth redirect URL in Google Cloud Console.");
     } finally {
       setLoading(false);
     }
@@ -113,7 +115,10 @@ export default function Login() {
   return (
     <div className="auth-screen min-h-screen flex items-center justify-center p-5 sm:p-8">
       <Card className="auth-card p-7 sm:p-8 rounded-3xl w-full max-w-md animate-fade-in">
-        <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>\n        <p className="text-center text-xs tracking-[.28em] uppercase text-primary font-semibold mb-2">AnimeFlow Account</p>\n        <h1 className="text-3xl font-black mb-2 text-center">Welcome back</h1>\n        <p className="text-sm text-muted-foreground text-center mb-7">Sign in to continue your anime journey.</p>
+        <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>
+        <p className="text-center text-xs tracking-[.28em] uppercase text-primary font-semibold mb-2">AnimeFlow Account</p>
+        <h1 className="text-3xl font-black mb-2 text-center">Welcome back</h1>
+        <p className="text-sm text-muted-foreground text-center mb-7">Sign in to continue your anime journey.</p>
 
         <form onSubmit={handleLogin} className="space-y-5">
           <div className="relative">
