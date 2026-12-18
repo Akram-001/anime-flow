@@ -8,6 +8,7 @@ export type FavoriteAnime = {
   genre: string;
   year: number;
   episodes?: number;
+  type?: "anime" | "movie" | "tv";
   addedAt: number;
 };
 
