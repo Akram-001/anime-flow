@@ -45,29 +45,62 @@ export const AnimeDetails = () => {
   const favorite = id ? isFavorite(id) : false;
 
   useEffect(() => {
+    let active = true;
     const fetchAnime = async () => {
-      try {
-        if (!id) return;
+      if (!id) {
+        setLoading(false);
+        return;
+      }
 
-        // 🎬 بيانات الأنمي
-        const docRef = doc(db, "animes", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setAnime({ id: docSnap.id, ...docSnap.data() } as Anime);
+      try {
+        // Firestore is optional: a read/permission error must not block AniList.
+        let localAnime: Anime | null = null;
+        try {
+          const docSnap = await getDoc(doc(db, "animes", id));
+          if (docSnap.exists()) {
+            const data = docSnap.data() as any;
+            localAnime = {
+              id: docSnap.id,
+              title: data.title || data.name || data.title_english || "Untitled anime",
+              description: data.description || data.synopsis || "No synopsis available.",
+              image: data.image || data.poster || data.posterUrl || data.cover || "",
+              banner: data.banner || data.backdrop || undefined,
+              rating: Number(data.rating ?? data.score ?? 0) || undefined,
+              year: Number(data.year || data.releaseYear || 0) || undefined,
+              status: data.status,
+              episodes: Number(data.episodes || 0) || undefined,
+              duration: data.duration,
+              studio: data.studio,
+              genres: Array.isArray(data.genres) ? data.genres.map((g: any) => typeof g === "string" ? g : g.name).filter(Boolean) : [],
+              season: data.season,
+              aired: data.aired,
+            };
+          }
+        } catch (firestoreError) {
+          console.warn("Firestore anime lookup failed; trying AniList:", firestoreError);
+        }
+
+        if (localAnime) {
+          if (active) setAnime(localAnime);
         } else {
+          const anilistId = Number(id);
+          if (!Number.isInteger(anilistId) || anilistId <= 0) {
+            throw new Error("Invalid AniList anime ID: " + id);
+          }
           const response = await fetch("https://graphql.anilist.co", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Accept": "application/json" },
             body: JSON.stringify({
               query: `query ($id: Int) { Media(id: $id, type: ANIME) { id title { romaji english } description coverImage { extraLarge large } bannerImage averageScore status episodes durationPerEpisode genres seasonYear startDate { year } studios { nodes { name } } } }`,
-              variables: { id: Number(id) }
+              variables: { id: anilistId }
             })
           });
           if (!response.ok) throw new Error(`AniList returned ${response.status}`);
           const payload = await response.json();
+          if (payload.errors?.length) throw new Error(payload.errors[0].message || "AniList query failed");
           const item = payload.data?.Media;
-          if (!item) throw new Error("Anime was not found");
-          setAnime({
+          if (!item) throw new Error("Anime was not found on AniList");
+          const mapped: Anime = {
             id: String(item.id),
             title: item.title?.english || item.title?.romaji || "Untitled anime",
             description: (item.description || "No synopsis available.").replace(/<[^>]*>/g, ""),
@@ -82,28 +115,29 @@ export const AnimeDetails = () => {
             genres: Array.isArray(item.genres) ? item.genres : [],
             season: item.seasonYear ? String(item.seasonYear) : undefined,
             aired: item.startDate?.year ? String(item.startDate.year) : undefined,
-          });
+          };
+          if (active) setAnime(mapped);
         }
 
-        // 🎞️ الحلقات (ساب-كولكشن)
-        const epsRef = collection(db, "animes", id, "episodes");
-        const epsSnap = await getDocs(epsRef);
-        const epsList: Episode[] = [];
-        epsSnap.forEach((d) => {
-          epsList.push({ id: d.id, ...(d.data() as any) });
-        });
-
-        // ترتيب حسب رقم الحلقة (اختياري)
-        epsList.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
-        setEpisodes(epsList);
+        // Episodes are stored locally; failure here should not hide anime details.
+        try {
+          const epsSnap = await getDocs(collection(db, "animes", id, "episodes"));
+          const epsList: Episode[] = epsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+          epsList.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+          if (active) setEpisodes(epsList);
+        } catch (episodesError) {
+          console.warn("Could not load local episodes:", episodesError);
+        }
       } catch (error) {
-        console.error("❌ خطأ في جلب البيانات:", error);
+        console.error("Anime details loading failed:", error);
+        if (active) setAnime(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchAnime();
+    void fetchAnime();
+    return () => { active = false; };
   }, [id]);
 
   if (loading) return <p className="text-center mt-10">⏳ جاري تحميل التفاصيل...</p>;
