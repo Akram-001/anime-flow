@@ -1,5 +1,4 @@
 import { FormEvent, useState } from "react";
-import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,7 @@ function authMessage(error: any) {
     "auth/invalid-email": "Enter a valid email address.",
     "auth/weak-password": "Choose a password with at least 6 characters.",
     "auth/operation-not-allowed": "Email/password registration is not enabled in Firebase Authentication.",
+    "auth/permission-denied-on-the-service": "Firebase blocked this authentication service. Check the Identity Toolkit API and this app API key restrictions in Google Cloud.",
     "auth/unauthorized-domain": "This website domain is not authorized in Firebase Authentication.",
     "auth/network-request-failed": "Network error. Check your internet connection.",
     "auth/popup-closed-by-user": "Google sign-up was cancelled.",
@@ -64,8 +64,7 @@ export default function Signup() {
 
   return (
     <div className="auth-screen min-h-screen flex items-center justify-center p-5 sm:p-8">
-      <div className="auth-orbit auth-orbit-one" /><div className="auth-orbit auth-orbit-two" />
-      <motion.div className="w-full max-w-md" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+      <div className="w-full max-w-md">
         <Card className="auth-card p-7 sm:p-9 rounded-[2rem] w-full">
           <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>
           <p className="text-center text-[10px] tracking-[.32em] uppercase text-primary font-bold mb-3">97MOVIE / CREATE ACCOUNT</p>
@@ -82,7 +81,7 @@ export default function Signup() {
           <p className="text-center text-sm mt-6 text-muted-foreground">Already have an account? <Link to="/login" className="text-primary font-semibold hover:underline">Sign in</Link></p>
           <div className="mt-7 flex items-center justify-center gap-2 text-[10px] uppercase tracking-[.18em] text-muted-foreground/70"><Sparkles className="h-3 w-3 text-primary" /> One account. Your whole watchlist.</div>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }
