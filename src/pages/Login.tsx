@@ -1,5 +1,4 @@
 import { FormEvent, useState } from "react";
-import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -20,6 +19,7 @@ function authMessage(error: any) {
     "auth/network-request-failed": "Network error. Check your internet connection.",
     "auth/unauthorized-domain": "This website domain is not authorized in Firebase Authentication.",
     "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase Authentication.",
+    "auth/permission-denied-on-the-service": "Firebase blocked this authentication service. Check the Identity Toolkit API and this app API key restrictions in Google Cloud.",
     "auth/popup-closed-by-user": "Google sign-in was cancelled.",
     "auth/popup-blocked": "Your browser blocked the Google sign-in popup.",
   };
@@ -79,8 +79,7 @@ export default function Login() {
 
   return (
     <div className="auth-screen min-h-screen flex items-center justify-center p-5 sm:p-8">
-      <div className="auth-orbit auth-orbit-one" /><div className="auth-orbit auth-orbit-two" />
-      <motion.div className="w-full max-w-md" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+      <div className="w-full max-w-md">
         <Card className="auth-card p-7 sm:p-9 rounded-[2rem] w-full">
           <div className="auth-brand-mark"><Play className="w-5 h-5 fill-current" /></div>
           <p className="text-center text-[10px] tracking-[.32em] uppercase text-primary font-bold mb-3">97MOVIE / MEMBER ACCESS</p>
@@ -96,7 +95,7 @@ export default function Login() {
           <p className="text-center text-sm mt-6 text-muted-foreground">Don’t have an account? <Link to="/signup" className="text-primary font-semibold hover:underline">Create account</Link></p>
           <div className="mt-7 flex items-center justify-center gap-2 text-[10px] uppercase tracking-[.18em] text-muted-foreground/70"><Sparkles className="h-3 w-3 text-primary" /> Discover more. Save what you love.</div>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }
