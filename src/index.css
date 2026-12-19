@@ -861,3 +861,32 @@ body { overflow-x:hidden; }
   .profile-guest-actions { grid-template-columns:1fr; }
   .profile-guest-actions a { width:100%; }
 }
+
+
+/* 97MOVIE auth performance: lightweight rendering on mobile devices */
+.auth-screen {
+  min-height: 100svh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: linear-gradient(155deg, #1b090b 0%, #100d10 52%, #09090c 100%);
+}
+.auth-screen::before,
+.auth-screen::after,
+.auth-orbit,
+.auth-orbit-one,
+.auth-orbit-two { display: none !important; animation: none !important; filter: none !important; }
+.auth-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.045);
+}
+.auth-card input { transition: border-color .15s ease, background-color .15s ease !important; }
+.auth-card input:focus-visible { transform: none !important; box-shadow: 0 0 0 2px rgba(255,75,95,.12) !important; }
+.auth-brand-mark { animation: none !important; }
+@media (max-width: 640px) {
+  .auth-screen { align-items: flex-start !important; padding: max(18px, env(safe-area-inset-top)) 14px 24px !important; }
+  .auth-card { padding: 22px 18px !important; border-radius: 22px !important; }
+  .auth-card input { min-height: 48px; font-size: 16px !important; }
+  .auth-card button { min-height: 46px; }
+}
